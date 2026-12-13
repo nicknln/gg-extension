@@ -1,0 +1,82 @@
+{
+  "update_url": "https://clients2.google.com/service/update2/crx",
+  "manifest_version": 3,
+  "name": "giffgaff Assistant",
+  "version": "1.111",
+  "description": "Login tips, connection checks and safety tools for work: call check, private tabs while sharing, copy protection.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "optional_permissions": [
+    "contentSettings",
+    "tabs"
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "host_permissions": [
+    "https://speed.cloudflare.com/*",
+    "https://notskope.com/*",
+    "https://ipinfo.io/*",
+    "https://versionhistory.googleapis.com/*",
+    "https://endoflife.date/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://ggauth.okta-emea.com/oauth2/*",
+        "https://login-evwi-saasfaprod1.fa.ocs.oraclecloud.com/oam/*",
+        "https://sts.virginmedia.co.uk/*",
+        "https://federation.o2.com/*",
+        "https://virginmediao2.okta.com/oauth2/*",
+        "https://login.microsoftonline.com/*",
+        "https://telefonicaukebsoprod12210.opc.oracleoutsourcing.com/*",
+        "https://gateway.o2.com/logon/*",
+        "https://msportal-nginx.prd.gaff.systems/auth/login*",
+        "https://auth.eu.portal.klarna.com/auth/*",
+        "https://authn-live.adyen.com/authn/*",
+        "https://ssl.perquisite.net/RewardCentre/M/Login*",
+        "https://vmo2.rewardgateway.co.uk/Authentication/Start*"
+      ],
+      "js": [
+        "sites.js",
+        "settings.js",
+        "overlay-theme.js",
+        "content.js"
+      ]
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "giffgaff Assistant"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+G"
+      },
+      "description": "Open giffgaff Assistant"
+    }
+  }
+}

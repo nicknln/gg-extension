@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="theme-init.js"></script>
+  <link rel="stylesheet" type="text/css" href="popup.css">
+  <link rel="stylesheet" type="text/css" href="options.css">
+  <title>giffgaff Assistant settings</title>
+</head>
+<body class="options-page">
+  <main class="opt-wrap">
+    <header>
+      <span class="flag flag-ok brand-flag">giffgaff Assistant</span>
+      <h1 class="status-head">Settings</h1>
+    </header>
+    <div class="opt-grid">
+      <div>
+        <section aria-label="Settings">
+          <div id="toggles"></div>
+        </section>
+        <section aria-labelledby="h-look">
+          <h2 class="opt-h" id="h-look">Appearance</h2>
+          <div class="seg" id="seg" role="group" aria-label="Appearance"></div>
+        </section>
+        <section aria-labelledby="h-more">
+          <h2 class="opt-h" id="h-more">Shortcut and reset</h2>
+          <div class="opt-line"><span id="shortcut-text">Checking shortcut…</span><button type="button" id="shortcut-btn" class="opt-btn">Change shortcut</button></div>
+          <div class="opt-line"><span>Tips you have hidden or seen several times</span><button type="button" id="reset-btn" class="opt-btn">Show tips in full again</button></div>
+        </section>
+      </div>
+      <aside aria-labelledby="h-prev">
+        <div id="default-pv">
+          <h2 class="opt-h" id="h-prev">Preview</h2>
+          <div class="pv" id="preview"></div>
+          <p class="opt-note" id="preview-note"></p>
+        </div>
+        <div id="hover-wrap" hidden>
+          <h2 class="opt-h">What this does</h2>
+          <div id="hover-pv"></div>
+        </div>
+      </aside>
+    </div>
+    <footer class="opt-foot" id="version"></footer>
+  </main>
+  <div id="live" class="sr-only" aria-live="polite"></div>
+  <script src="settings.js"></script>
+  <script src="theme.js"></script>
+  <script src="previews.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

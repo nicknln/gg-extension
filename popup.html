@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="theme-init.js"></script>
+  <link rel="stylesheet" type="text/css" href="popup.css">
+  <title>giffgaff Assistant</title>
+</head>
+<body class="popup-page">
+  <div id="popup">
+    <!-- Source order is the Tab order, and matches the screen: header, details, then the action bar at the bottom. -->
+    <header id="pop-head">
+      <div class="brand-row">
+        <span class="flag flag-ok brand-flag">giffgaff Assistant</span>
+        <button type="button" id="gear-btn" class="gear" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+      <h1 class="status-head" id="head-status">Checking…</h1>
+      <span class="flag" id="head-flag" hidden>Checking…</span>
+    </header>
+    <main id="popup-scroll">
+      <ul class="checklist" id="checklist" aria-label="Checks"></ul>
+      <div class="last-row"><span id="last-text"></span></div>
+      <div id="share-card" class="site-card share-card" hidden></div>
+      <div id="site-card" class="site-card" hidden></div>
+      <div id="call-wrap" hidden>
+        <button type="button" id="call-toggle" class="disc" aria-expanded="false" aria-controls="call">
+          <span>Ready for your call? <span id="call-sum" class="call-sum"></span></span><span class="section-chev" aria-hidden="true">›</span>
+        </button>
+        <div id="call" hidden>
+          <ul class="checklist" id="call-list" aria-label="Call checks"></ul>
+          <div id="call-sites"></div>
+        </div>
+      </div>
+      <button type="button" id="details-toggle" class="disc" aria-expanded="false" aria-controls="details">
+        <span>Technical details (for IT)</span><span class="section-chev" aria-hidden="true">›</span>
+      </button>
+      <div id="details" hidden>
+        <div class="toggle-row"><button type="button" id="toggle-all" class="toggle-all">Expand all</button></div>
+        <div id="sections"></div>
+      </div>
+    </main>
+    <div class="offline-hint" id="offline-hint" hidden>Reconnect to run speed tests. This updates by itself.</div>
+    <div class="action-bar" role="group" aria-label="Actions">
+      <button id="copy-btn" type="button">Copy details</button>
+      <button id="speed-test-btn" type="button">Run all checks</button>
+    </div>
+  </div>
+  <div id="live" class="sr-only" aria-live="polite"></div>
+  <script src="sites.js"></script>
+  <script src="settings.js"></script>
+  <script src="theme.js"></script>
+  <script src="callcheck.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
