@@ -49,7 +49,13 @@ const CALL_SITES = [
 ];
 const siteOk = (v) => /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(v);
 // Used for every site list (call sites, shield, share notice): strip https:// and anything after the host.
-const cleanSite = (v) => String(v).trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/?#].*$/, '');
+const cleanSite = (v) => {
+  const h = String(v).trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/?#].*$/, '');
+  if (!/[^\x00-\x7f]/.test(h)) return h;
+  // Internationalised names: store the punycode form Chrome uses, so the match patterns are valid
+  const wild = h.startsWith('*.');
+  try { return (wild ? '*.' : '') + new URL('https://' + (wild ? h.slice(2) : h)).hostname; } catch (e) { return h; }
+};
 const defaultList = () => CALL_SITES.map(([d, n]) => ({ d, n }));
 
 async function loadList() {

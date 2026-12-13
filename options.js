@@ -72,7 +72,7 @@ function showHover(key) {
     hoverRoot.append(box);
   }
   hoverKey = key;
-  hoverRoot.getElementById('pv-in').innerHTML = pvHtml(key, curFor(key));
+  hoverRoot.getElementById('pv-in').replaceChildren(...new DOMParser().parseFromString(pvHtml(key, curFor(key)), 'text/html').body.childNodes);
   $('default-pv').hidden = true;
   $('hover-wrap').hidden = false;
 }

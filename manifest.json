@@ -2,7 +2,7 @@
   "update_url": "https://clients2.google.com/service/update2/crx",
   "manifest_version": 3,
   "name": "giffgaff Assistant",
-  "version": "1.111",
+  "version": "1.112",
   "description": "Login tips, connection checks and safety tools for work: call check, private tabs while sharing, copy protection.",
   "permissions": [
     "activeTab",

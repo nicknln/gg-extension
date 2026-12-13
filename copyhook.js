@@ -9,33 +9,33 @@
   const PATTERNS = [
     [/\b(ba|z)?sh\s+-c\s+["']?\$\(\s*(\S*\/)?(curl|wget)/i, 'it downloads and runs a script'],
     [/\b(powershell|pwsh)(\.exe)?\s+(-\w|["'])/i, 'PowerShell'],
-    [/\bmshta\b|\b(wscript|cscript)\b|\bbitsadmin\b[^\n]{0,1000}(\/transfer|https?:)|\bcertutil\b[^\n]{0,1000}(-urlcache|-decode|https?:)|\brundll32\b[^\n]{0,1000}(javascript:|url\.dll|FileProtocolHandler|mshtml|https?:|\\\\)|\bregsvr32\b[^\n]{0,1000}(\/i[:=]|scrobj|https?:|\/u\b)/i, 'a Windows tool often used in attacks'],
-    [/\b(curl|wget)\b[^|\n]{0,1000}\|\s*(sudo\s+)?(ba|z)?sh\b/i, 'it downloads and runs a script'],
+    [/\bmshta\b|\b(wscript|cscript)\b|\bbitsadmin\b[^\n]{0,4000}(\/transfer|https?:)|\bcertutil\b[^\n]{0,4000}(-urlcache|-decode|https?:)|\brundll32\b[^\n]{0,4000}(javascript:|url\.dll|FileProtocolHandler|mshtml|https?:|\\\\)|\bregsvr32\b[^\n]{0,4000}(\/i[:=]|scrobj|https?:|\/u\b)/i, 'a Windows tool often used in attacks'],
+    [/\b(curl|wget)\b[^|\n]{0,4000}\|\s*(sudo\s+)?(ba|z)?sh\b/i, 'it downloads and runs a script'],
     [/\|\s*iex\b|invoke-expression|\biwr\b|\birm\b/i, 'it downloads and runs a script'],
-    [/\bosascript\b[^\n]{0,1000}(do\s+shell\s+script|display\s+(dialog|alert)|curl|wget|bash|\bsh\b|administrator\s+privileges)|\bbase64\b\s*(-d|--decode)[^\n]{0,1000}\|\s*(sudo\s+)?(ba|z)?sh\b|\beval\b[^\n]{0,1000}base64/i, 'a macOS script'],
+    [/\bosascript\b[^\n]{0,4000}(do\s+shell\s+script|display\s+(dialog|alert)|curl|wget|bash|\bsh\b|administrator\s+privileges)|\bbase64\b\s*(-d|--decode)[^\n]{0,4000}\|\s*(sudo\s+)?(ba|z)?sh\b|\beval\b[^\n]{0,4000}base64/i, 'a macOS script'],
     [/\bcmd(\.exe)?\s*\/c\s+["']?\s*(start|powershell|pwsh|mshta|curl|wget|certutil|bitsadmin|msiexec|regsvr32|rundll32|wscript|cscript)\b/i, 'Command Prompt'],
-    [/\bcurl(\.exe)?\b[^\n]{0,1000}(\s-[a-zA-Z]*[oO]\b|--output|\s>\s*\S)[^\n]{0,1000}(&&|;)\s*\S|\bwget\b[^\n]{0,1000}(&&|;)\s*\S/i, 'it downloads a file and then runs it'],
-    [/\b(curl|wget)\b[^\n]{0,1000}\|\s*(sudo\s+)?(cmd|python\d?|perl|ruby|php|node)\b/i, 'it downloads and runs a script'],
-    [/<\(\s*(\S*\/)?(curl|wget)\b|\beval\b[^\n]{0,1000}\$\(\s*(\S*\/)?(curl|wget)\b/i, 'it downloads and runs a script'],
-    [/\bmsiexec\b[^\n]{0,1000}\bhttps?:/i, 'it installs a file from the internet'],
-    [/\bfinger\b\s+\S+@|\bnet\s+use\b[^\n]{0,1000}(@ssl|@\d+|davwwwroot|https?:)|\\\\[^\s\\]+@(ssl|\d+)\\/i, 'a Windows network trick used in attacks'],
-    [/\bwmic\b[^\n]{0,1000}process\s+call\s+create|\bschtasks\b[^\n]{0,1000}\/create\b|\b(forfiles|conhost|installutil)\b|\bmsbuild\b[^\n]{0,1000}(https?:|%temp%|\\temp\\|\\appdata\\|\.xml\b)|\bstart\s+\/(min|b)\b/i, 'a Windows tool often used in attacks'],
-    [/\b(python\d?|node|perl|ruby)\s+-[ce]\b[^\n]{0,1000}(\b(exec|eval)\s*\(|urlopen|child_process|\bsystem\s*\(|__import__)/i, 'it runs code downloaded or built on the spot'],
-    [/\bxattr\s+-(c|d|cr)\b|\bchmod\s+\+x\b[^\n]{0,1000}(&&|;)/i, 'it removes a safety check or runs a file'],
+    [/\bcurl(\.exe)?\b[^\n]{0,4000}(\s-[a-zA-Z]*[oO]\b|--output|\s>\s*\S)[^\n]{0,4000}(&&|;)\s*\S|\bwget\b[^\n]{0,4000}(&&|;)\s*\S/i, 'it downloads a file and then runs it'],
+    [/\b(curl|wget)\b[^\n]{0,4000}\|\s*(sudo\s+)?(cmd|python\d?|perl|ruby|php|node)\b/i, 'it downloads and runs a script'],
+    [/<\(\s*(\S*\/)?(curl|wget)\b|\beval\b[^\n]{0,4000}\$\(\s*(\S*\/)?(curl|wget)\b/i, 'it downloads and runs a script'],
+    [/\bmsiexec\b[^\n]{0,4000}\bhttps?:/i, 'it installs a file from the internet'],
+    [/\bfinger\b\s+\S+@|\bnet\s+use\b[^\n]{0,4000}(@ssl|@\d+|davwwwroot|https?:)|\\\\[^\s\\]+@(ssl|\d+)\\/i, 'a Windows network trick used in attacks'],
+    [/\bwmic\b[^\n]{0,4000}process\s+call\s+create|\bschtasks\b[^\n]{0,4000}\/create\b|\b(forfiles|conhost|installutil)\b|\bmsbuild\b[^\n]{0,4000}(https?:|%temp%|\\temp\\|\\appdata\\|\.xml\b)|\bstart\s+\/(min|b)\b/i, 'a Windows tool often used in attacks'],
+    [/\b(python\d?|node|perl|ruby)\s+-[ce]\b[^\n]{0,4000}(\b(exec|eval)\s*\(|urlopen|child_process|\bsystem\s*\(|__import__)/i, 'it runs code downloaded or built on the spot'],
+    [/\bxattr\s+-(c|d|cr)\b|\bchmod\s+\+x\b[^\n]{0,4000}(&&|;)/i, 'it removes a safety check or runs a file'],
     [/\bsudo\s+(-\S+\s+)*(ba|z)?sh\b/i, 'it runs a shell as admin'],
-    [/invoke-webrequest|start-process\b[^\n]{0,1000}(\.(exe|bat|cmd|msi|ps1)\b|%temp%|\$env:|\\temp\\|\\appdata\\|https?:|hidden)|-outfile\b|downloadstring|downloadfile|-enc(odedcommand)?\b/i, 'it downloads or hides a script'],
-    [/\b(curl|wget)\b[^\n]{0,1000}\.(sh|ps1|cmd|bat|py|pl|vbs|hta|msi)\b/i, 'it fetches a script'],
-    [/\b(curl|wget)\b[^\n]{0,1000}\|\s*(sudo\s+)?(env\s+|busybox\s+)?(\S*\/)?(ba|z|da|k|a)?sh\b/i, 'it downloads and runs a script'],
-    [/\b(xxd\s+-r|base64\s+(-d|-D|--decode)|openssl\s+enc\s+-d)[^\n]{0,1000}\|\s*(sudo\s+)?(env\s+)?(\S*\/)?(ba|z|da|k|a)?sh\b/i, 'it decodes hidden text and runs it'],
-    [/\/dev\/(tcp|udp)\/|\bnc(at)?\b[^\n]{0,300}\s-\w*[ec]\b|\bssh\b[^\n]{0,500}\s-\w*R\s*\d|\b(python\d?|perl|ruby|php|node)\b[^\n]{0,1000}\bsocket\b[^\n]{0,1000}(connect|subprocess|spawn|dup2)/i, 'it opens a remote control connection'],
+    [/invoke-webrequest|start-process\b[^\n]{0,4000}(\.(exe|bat|cmd|msi|ps1)\b|%temp%|\$env:|\\temp\\|\\appdata\\|https?:|hidden)|-outfile\b|downloadstring|downloadfile|-enc(odedcommand)?\b/i, 'it downloads or hides a script'],
+    [/\b(curl|wget)\b[^\n]{0,4000}\.(sh|ps1|cmd|bat|py|pl|vbs|hta|msi)\b/i, 'it fetches a script'],
+    [/\b(curl|wget)\b[^\n]{0,4000}\|\s*(sudo\s+)?(env\s+|busybox\s+)?(\S*\/)?(ba|z|da|k|a)?sh\b/i, 'it downloads and runs a script'],
+    [/\b(xxd\s+-r|base64\s+(-d|-D|--decode)|openssl\s+enc\s+-d)[^\n]{0,4000}\|\s*(sudo\s+)?(env\s+)?(\S*\/)?(ba|z|da|k|a)?sh\b/i, 'it decodes hidden text and runs it'],
+    [/\/dev\/(tcp|udp)\/|\bnc(at)?\b[^\n]{0,300}\s-\w*[ec]\b|\bssh\b[^\n]{0,500}\s-\w*R\s*\d|\b(python\d?|perl|ruby|php|node)\b[^\n]{0,4000}\bsocket\b[^\n]{0,4000}(connect|subprocess|spawn|dup2)/i, 'it opens a remote control connection'],
     [/\bpcalua\b|\bftp\s+-s:|\besentutl\b[^\n]{0,300}\s\/y\b|start-bitstransfer|\bassembly\]\s*::\s*load|\b(set|add)-mppreference\b|\bdisable(realtimemonitoring|antispyware)/i, 'a Windows tool or setting often used in attacks'],
     [/\b(winget|choco|scoop)\s+install\b|\bscoop\s+bucket\s+add\b|\bbrew\s+(tap\b|install\s+\S+\/\S+\/\S+)/i, 'it installs software'],
-    [/\b(npm|pnpm|yarn|bun)\s+(i|install|add)\b[^\n]{0,1000}\s(-g|--global)\b|\byarn\s+global\s+add\b|\bnpm\s+(i|install)\b[^\n]{0,1000}(https?:|git\+|github:|\.tgz\b)/i, 'it installs software'],
-    [/\bpip3?\s+install\b[^\n]{0,1000}(https?:|git\+|--index-url|--extra-index-url|\s-i\s)/i, 'it installs software from outside the usual place'],
+    [/\b(npm|pnpm|yarn|bun)\s+(i|install|add)\b[^\n]{0,4000}\s(-g|--global)\b|\byarn\s+global\s+add\b|\bnpm\s+(i|install)\b[^\n]{0,4000}(https?:|git\+|github:|\.tgz\b)/i, 'it installs software'],
+    [/\bpip3?\s+install\b[^\n]{0,4000}(https?:|git\+|--index-url|--extra-index-url|\s-i\s)/i, 'it installs software from outside the usual place'],
   ];
   const risky = (raw) => {
     // Join continued lines, drop obfuscation characters and squash runs of spaces so padding cannot hide a command.
-    const t = raw.replace(/[^\S\n]+/g, ' ').replace(/[\\^`][ \n]{0,20}\n[ \n]{0,20}/g, ' ').replace(/[ \n]{0,20}\n[ \n]{0,20}(\||&&)/g, ' $1').replace(/(\||&&)[ \n]{0,20}\n[ \n]{0,20}/g, '$1 ').replace(/[\^`]/g, ''); for (const [r, n] of PATTERNS) if (r.test(t)) return n; return null; };
+    const t = raw.replace(/[^\S\n]+/g, ' ').replace(/[\\^`][ \n]{0,20}\n[ \n]{0,20}/g, ' ').replace(/[ \n]{0,20}\n[ \n]{0,20}(\||&&)/g, ' $1').replace(/(\||&&)[ \n]{0,20}\n[ \n]{0,20}/g, '$1 ').replace(/[\^`]/g, '').replace(/\$\{?IFS\}?(%\S*)?/g, ' ').replace(/(\w)(""|'')(?=\w)/g, '$1').replace(/(\w)(""|'')(?=\w)/g, '$1'); for (const [r, n] of PATTERNS) if (r.test(t)) return n; return null; };
   let lastClick = { t: 0, copy: false };
   let busy = 0;
   let ready = false;
@@ -58,12 +58,18 @@
   // A Copy button was just pressed, or the page copied on its own
   const how = () => (Date.now() - lastClick.t < 2000 && lastClick.copy ? 'button' : 'page');
 
-  // Hold an async copy until the extension script answers. No answer in 1.5 s (script missing): copy as normal.
+  // Hold an async copy until the extension script answers.
   const hold = (text, src, why, fallback) => new Promise((res, rej) => {
     const id = report(text, src, why);
     const w = { ack: false, res, rej };
     waits.set(id, w);
-    setTimeout(() => { if (!w.ack && waits.has(id)) { waits.delete(id); fallback().then(res, rej); } }, 1500);
+    // No answer in 1.5 s. Only copy as normal when the extension script never announced itself (it is missing).
+    // If it is there but slow, keep holding and block after a further 5 s rather than let a risky copy through.
+    setTimeout(() => {
+      if (w.ack || !waits.has(id)) return;
+      if (!ready) { waits.delete(id); fallback().then(res, rej); return; }
+      setTimeout(() => { if (!w.ack && waits.has(id)) { waits.delete(id); rej(new DOMException('Copy was blocked', 'NotAllowedError')); } }, 5000);
+    }, 1500);
     setTimeout(() => { if (waits.has(id)) { waits.delete(id); rej(new DOMException('Copy was blocked', 'NotAllowedError')); } }, 120000);
   });
 
