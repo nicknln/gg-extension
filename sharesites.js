@@ -1,11 +1,11 @@
 // Share notice, background side.
 // 1) Registers sharehook.js (page world) and sharenotice.js on the call sites, once Chrome has granted access.
-// 2) Answers the notice script: which other tabs are on the private-site list. Only host names go back.
+// 2) Answers the notice script: which other tabs are on the sharing list. Only host names go back.
 // 3) While a share runs, and if "Hide other private tabs" is on, background private-site tabs show "Private" with no icon.
 const SHARE_IDS = ['gg-share-main', 'gg-share-iso'];
 
 async function syncShare() {
-  try { await chrome.scripting.unregisterContentScripts({ ids: SHARE_IDS }); } catch (e) { /* none registered */ }
+  await unregisterScripts(SHARE_IDS);
   const s = await getSettings();
   if (!s.shareNotice) return;
   try { if (!(await chrome.permissions.contains({ permissions: ['tabs'] }))) return; } catch (e) { return; }
@@ -21,7 +21,7 @@ async function syncShare() {
       { id: SHARE_IDS[0], matches, js: ['sharehook.js'], world: 'MAIN', runAt: 'document_start', persistAcrossSessions: true },
       { id: SHARE_IDS[1], matches, js: ['overlay-theme.js', 'sharenotice.js'], runAt: 'document_idle', persistAcrossSessions: true },
     ]);
-  } catch (e) { /* ignore */ }
+  } catch (e) { logProblem('Screen sharing scripts', e); }
 }
 
 let shareQueue = Promise.resolve();
@@ -47,7 +47,7 @@ async function shareCheck(sender) {
   try { host = new URL(sender.tab.url || '').hostname; } catch (e) { return { ok: false }; }
   const onCallSite = (await loadList()).some(({ d }) => host === d || host.endsWith('.' + d));
   if (!onCallSite) return { ok: false };
-  const entries = (s.privateSites || []).filter(shieldValid);
+  const entries = (s.shareHideSites || []).filter(shieldValid);
   const seen = new Set();
   for (const t of await chrome.tabs.query({})) {
     if (t.id === sender.tab.id || !t.url || !t.url.startsWith('https://')) continue;
@@ -101,7 +101,7 @@ function ggShowTab() {
 const HIDE_MAX_MS = 12 * 3600 * 1000;
 async function hideTabs(hide) {
   const s = await getSettings();
-  const entries = (s.privateSites || []).filter(shieldValid);
+  const entries = (s.shareHideSites || []).filter(shieldValid);
   const st = (await chrome.storage.session.get('ggShare')).ggShare;
   for (const t of await chrome.tabs.query({})) {
     if (!t.url || !t.url.startsWith('https://') || (st && t.id === st.tabId)) continue;

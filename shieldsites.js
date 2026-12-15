@@ -1,7 +1,7 @@
 // Registers shield.js on the sites listed in Settings, but only where Chrome has been given access.
 // Re-runs whenever the setting, the list or the granted sites change.
 async function syncShield() {
-  try { await chrome.scripting.unregisterContentScripts({ ids: ['gg-shield'] }); } catch (e) { /* none registered */ }
+  await unregisterScripts(['gg-shield']);
   const s = await getSettings();
   if (!s.shoulderShield) return;
   const matches = [];
@@ -13,6 +13,15 @@ async function syncShield() {
   if (!matches.length) return;
   try {
     await chrome.scripting.registerContentScripts([{ id: 'gg-shield', matches, js: ['overlay-theme.js', 'shield.js'], runAt: 'document_idle', persistAcrossSessions: true }]);
+  } catch (e) { logProblem('Blur script', e); }
+  // Registered scripts only reach pages loaded from now on. Add it to tabs already open on these
+  // sites too, so they blur without a reload. shield.js skips a tab where it is already running.
+  try {
+    const tabs = await chrome.tabs.query({ url: matches });
+    for (const t of tabs) {
+      if (t.discarded || t.id == null) continue;
+      chrome.scripting.executeScript({ target: { tabId: t.id }, files: ['overlay-theme.js', 'shield.js'] }).catch(() => { /* page not ready or not allowed */ });
+    }
   } catch (e) { /* ignore */ }
 }
 

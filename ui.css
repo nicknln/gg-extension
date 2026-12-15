@@ -1,0 +1,82 @@
+/* giffgaff Assistant: one look for the popup and Settings.
+   Colour roles, type sizes and the four button roles live here, so a change lands on every page at once.
+   The on-page cards use the same values through overlay-theme.js. Corners are square everywhere; only
+   status dots, the countdown ring and the toolbar badge are round. */
+
+@font-face { font-family: 'Rubik'; font-weight: 400; font-display: swap; src: url('fonts/rubik-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Rubik'; font-weight: 500; font-display: swap; src: url('fonts/rubik-latin-500-normal.woff2') format('woff2'); }
+
+:root {
+  /* Brand */
+  --lime: #98e774;        /* primary fill and OK, both themes */
+  --char: #181818;        /* text on lime and on orange */
+  /* Surfaces and text (dark) */
+  --bg: #181818;
+  --raise: #262626;       /* cards inside a page, the action bar */
+  --olive: #262626;       /* older name for --raise */
+  --fg: #ffffff;
+  --muted: #b8b8b0;
+  --grey: #b8b8b0;
+  --line: #3a3a3a;        /* dividers only */
+  --rule: #b8b8b0;        /* edges: button borders, inputs (3:1 or more) */
+  --track: #8a8a83;       /* a switch that is off */
+  --hover: rgba(128, 128, 128, 0.16); /* every hover */
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35); /* everything that floats */
+  /* States: fill colours for dots and badges, text colours for words */
+  --lime-text: #98e774;
+  --warn: #ff9f43;
+  --warn-ink: #181818;
+  --bad: #ff8a80;
+  --bad-ink: #181818;
+  /* Six type sizes */
+  --t12: 12px; --t13: 13px; --t14: 14px; --t16: 16px; --t20: 20px; --t24: 24px;
+  /* Button heights: regular and compact */
+  --btn-h: 36px; --btn-h-sm: 32px;
+}
+
+:root[data-theme="light"] {
+  --bg: #ffffff;
+  --raise: #f1f1ec;
+  --olive: #f1f1ec;
+  --fg: #181818;
+  --muted: #5f5f58;
+  --grey: #5f5f58;
+  --line: #dcdcd4;
+  --rule: #5f5f58;
+  --lime-text: #28660e;
+  --warn: #a65200;
+  --warn-ink: #ffffff;
+  --bad: #c62828;
+  --bad-ink: #ffffff;
+  color-scheme: light;
+}
+
+/* Primary: the one safe, expected action in a view */
+.check-act.fill, .opt-btn.fill, .site-card .sc-add, .seg-btn.on {
+  background: var(--lime); color: var(--char); border: 1px solid var(--lime); box-shadow: none; font-weight: 500;
+}
+/* Secondary: everything else */
+.check-act:not(.fill), .retry, .opt-btn:not(.fill):not(.warn), .site-card .sc-rm, .seg-btn:not(.on) {
+  background: transparent; color: var(--fg); border: 1px solid var(--rule); box-shadow: none; font-weight: 500;
+}
+/* Confirm: only the second step of something you can't undo */
+.opt-btn.warn { background: #ff9f43; color: #181818; border: 1px solid #ff9f43; font-weight: 500; }
+:root[data-theme="light"] .opt-btn.warn { background: #a65200; color: #ffffff; border-color: #a65200; }
+
+.check-act, .retry, .opt-btn, .site-card .sc-btn, .seg-btn { border-radius: 0; font-family: inherit; }
+.opt-btn, .seg-btn { min-height: var(--btn-h); }
+.check-act, .retry, .opt-btn.sm, .site-card .sc-btn { min-height: var(--btn-h-sm); }
+
+@media (hover: hover) {
+  .check-act.fill:not(:disabled):hover, .opt-btn.fill:not(:disabled):hover,
+  .site-card .sc-add:not(:disabled):hover { background: #b0f08e; color: var(--char); border-color: #b0f08e; }
+  .check-act:not(.fill):not(:disabled):hover, .retry:not(:disabled):hover,
+  .opt-btn:not(.fill):not(.warn):not(:disabled):hover, .site-card .sc-rm:not(:disabled):hover { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+}
+
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+
+@media (forced-colors: active) {
+  .check-act, .retry, .opt-btn, .site-card .sc-btn, .seg-btn { border: 1px solid ButtonText; }
+  .check-act.fill, .opt-btn.fill, .site-card .sc-add, .seg-btn.on, .opt-btn.warn { border-width: 3px; }
+}

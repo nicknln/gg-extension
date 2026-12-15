@@ -1,17 +1,21 @@
 {
-  "update_url": "https://clients2.google.com/service/update2/crx",
   "manifest_version": 3,
   "name": "giffgaff Assistant",
-  "version": "1.112",
-  "description": "Login tips, connection checks and safety tools for work: call check, private tabs while sharing, copy protection.",
+  "version": "1.172",
+  "minimum_chrome_version": "120",
+  "description": "Keeps giffgaff staff safe and signed in at work: sign-in help, an Okta guard, copy warnings and privacy while sharing.",
   "permissions": [
     "activeTab",
     "scripting",
-    "storage"
+    "storage",
+    "alarms",
+    "contextMenus"
   ],
   "optional_permissions": [
-    "contentSettings",
-    "tabs"
+    "bookmarks",
+    "browsingData",
+    "tabs",
+    "notifications"
   ],
   "optional_host_permissions": [
     "https://*/*"
@@ -21,12 +25,16 @@
     "https://notskope.com/*",
     "https://ipinfo.io/*",
     "https://versionhistory.googleapis.com/*",
-    "https://endoflife.date/*"
+    "https://endoflife.date/*",
+    "https://*.okta.com/*",
+    "https://*.okta-emea.com/*",
+    "https://*.oktapreview.com/*"
   ],
   "content_scripts": [
     {
       "matches": [
         "https://ggauth.okta-emea.com/oauth2/*",
+        "https://ggauth.oktapreview.com/oauth2/*",
         "https://login-evwi-saasfaprod1.fa.ocs.oraclecloud.com/oam/*",
         "https://sts.virginmedia.co.uk/*",
         "https://federation.o2.com/*",
@@ -40,6 +48,9 @@
         "https://ssl.perquisite.net/RewardCentre/M/Login*",
         "https://vmo2.rewardgateway.co.uk/Authentication/Start*"
       ],
+      "css": [
+        "cardfont.css"
+      ],
       "js": [
         "sites.js",
         "settings.js",
@@ -48,6 +59,9 @@
       ]
     }
   ],
+  "omnibox": {
+    "keyword": "gg"
+  },
   "action": {
     "default_popup": "popup.html",
     "default_icon": {
@@ -71,12 +85,7 @@
     "page": "options.html",
     "open_in_tab": true
   },
-  "commands": {
-    "_execute_action": {
-      "suggested_key": {
-        "default": "Alt+Shift+G"
-      },
-      "description": "Open giffgaff Assistant"
-    }
+  "storage": {
+    "managed_schema": "schema.json"
   }
 }

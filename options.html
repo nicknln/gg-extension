@@ -4,15 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <script src="theme-init.js"></script>
+  <link rel="stylesheet" type="text/css" href="ui.css">
   <link rel="stylesheet" type="text/css" href="popup.css">
   <link rel="stylesheet" type="text/css" href="options.css">
   <title>giffgaff Assistant settings</title>
 </head>
 <body class="options-page">
   <main class="opt-wrap">
-    <header>
+    <header class="opt-head">
       <span class="flag flag-ok brand-flag">giffgaff Assistant</span>
-      <h1 class="status-head">Settings</h1>
+      <h1 class="opt-title">Settings</h1>
+      <p class="opt-meta" id="version"></p>
     </header>
     <div class="opt-grid">
       <div>
@@ -24,27 +26,26 @@
           <div class="seg" id="seg" role="group" aria-label="Appearance"></div>
         </section>
         <section aria-labelledby="h-more">
-          <h2 class="opt-h" id="h-more">Shortcut and reset</h2>
-          <div class="opt-line"><span id="shortcut-text">Checking shortcut…</span><button type="button" id="shortcut-btn" class="opt-btn">Change shortcut</button></div>
-          <div class="opt-line"><span>Tips you have hidden or seen several times</span><button type="button" id="reset-btn" class="opt-btn">Show tips in full again</button></div>
+          <h2 class="opt-h" id="h-more">Reset</h2>
+          <div class="opt-line"><span>Puts every option and site list back to how it started.</span><span class="reset-all"><button type="button" id="reset-all-cancel" class="opt-btn" hidden>Cancel</button><button type="button" id="reset-all-btn" class="opt-btn">Reset to default</button></span></div>
         </section>
       </div>
       <aside aria-labelledby="h-prev">
         <div id="default-pv">
-          <h2 class="opt-h" id="h-prev">Preview</h2>
-          <div class="pv" id="preview"></div>
-          <p class="opt-note" id="preview-note"></p>
+          <h2 class="opt-h" id="h-prev">What this does</h2>
+          <p class="pv-empty">Press <b>Preview</b> next to a setting to see what it does here.</p>
         </div>
-        <div id="hover-wrap" hidden>
-          <h2 class="opt-h">What this does</h2>
+        <div id="hover-wrap" hidden role="region" aria-label="What this does">
+          <div class="pv-bar"><h2 class="opt-h">What this does</h2><button type="button" class="pv-close" id="pv-close" aria-label="Close preview">×</button></div>
           <div id="hover-pv"></div>
         </div>
       </aside>
     </div>
-    <footer class="opt-foot" id="version"></footer>
   </main>
   <div id="live" class="sr-only" aria-live="polite"></div>
   <script src="settings.js"></script>
+  <script src="oktalist.js"></script>
+  <script src="statusfeed.js"></script>
   <script src="theme.js"></script>
   <script src="previews.js"></script>
   <script src="options.js"></script>

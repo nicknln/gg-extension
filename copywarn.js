@@ -1,11 +1,11 @@
-// Copied-command warning, extension side. copyhook.js holds back a copy that looks risky and tells this
-// script. Here we decide: copy it quietly (a site you trust, or a quiet level) or show the Copy blocked
-// dialog. Only this script ever writes a held-back copy to the clipboard. Nothing is stored or sent anywhere.
+// Copied-command warning, extension side. Every check happens here, in the extension's own world, where the
+// page can't change how it works. Two ways in: copyhook.js hands over every clipboard-API copy, and the copy
+// event below catches Ctrl + C and Copy buttons that use execCommand. Here we decide: let it through, copy it
+// quietly (a site you trust, or a quiet level) or show the Copy blocked dialog. Nothing is stored or sent anywhere.
 (() => {
   if (window.__giffgaffCopyWarn) return;
   window.__giffgaffCopyWarn = true;
-  // The same rules as copyhook.js (keep the two lists identical). The page never sees this copy, so the reason
-  // and the decision come from here, not from the message.
+  // The rules. The page never sees this copy, so the reason and the decision come from here, not from the page.
   const PATTERNS = [
     [/\b(ba|z)?sh\s+-c\s+["']?\$\(\s*(\S*\/)?(curl|wget)/i, 'it downloads and runs a script'],
     [/\b(powershell|pwsh)(\.exe)?\s+(-\w|["'])/i, 'PowerShell'],
@@ -56,24 +56,25 @@
   };
   const writeClip = async (t) => { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } };
 
-  const STYLE = `.c{pointer-events:auto;width:360px;max-width:calc(100vw - 32px);box-sizing:border-box;background:var(--surf);color:var(--ink);font:14px/1.45 var(--font);border-left:5px solid var(--caution);border-radius:8px;padding:16px 18px;box-shadow:0 12px 36px #0006}
-.t{position:fixed;right:16px;bottom:16px;width:300px;border-radius:4px;padding:10px 12px;border-left-color:var(--link)}
-h4{margin:0 0 4px;font-size:15px;font-weight:500}p{margin:0 0 8px;color:var(--mut)}
-code{display:block;background:#000;color:#fff;border-radius:4px;padding:8px 10px;font:13px/1.5 ui-monospace,Menlo,monospace;margin:8px 0 10px;overflow-wrap:break-word;word-break:normal;max-height:96px;overflow:auto;white-space:pre-wrap}
+  // Same card as every other giffgaff Assistant card: square, the flag, a coloured left edge for the state.
+  // Primary (lime) is always the safe choice; Copy anyway is the outline secondary.
+  const STYLE = `.c{pointer-events:auto;width:360px;max-width:calc(100vw - 32px);box-sizing:border-box;background:var(--surf);color:var(--ink);font:14px/1.45 var(--font);border-top:4px solid var(--caution);padding:16px 20px 20px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.t{position:fixed;right:16px;bottom:16px;width:320px;padding:14px 16px 16px;border-top-color:var(--link)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.host{font-size:12px;color:var(--mut);overflow-wrap:anywhere;text-align:right}
+h4{margin:0 0 4px;font-size:16px;font-weight:500}p{margin:0 0 8px;color:var(--mut)}
+.tt{margin:0 0 6px;font-size:20px;line-height:1.25;font-weight:500}
+code{display:block;background:var(--code-bg);color:var(--ink);border:1px solid var(--line);padding:10px 12px;font:13px/1.5 ui-monospace,Menlo,monospace;margin:8px 0 10px;overflow-wrap:break-word;word-break:normal;max-height:96px;overflow:auto;white-space:pre-wrap}
 .b{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center}button.g{white-space:nowrap}
-button{font:inherit;font-weight:500;border:2px solid var(--link);background:var(--link);color:#181818;border-radius:4px;padding:6px 14px;min-height:40px;cursor:pointer}
-button:hover{background:var(--hover-fill);border-color:var(--hover-fill);color:#181818}
-button.g{background:none;color:var(--sec);border-color:var(--sec)}button.g:hover{background:var(--sec-hover);border-color:var(--sec);color:var(--sec)}
-button.leave{background:var(--dng-bg);color:var(--dng-ink);border-color:var(--dng-bg);margin-left:0}button.leave:hover{background:var(--dng-hover);border-color:var(--dng-hover);color:var(--dng-ink)}
-button.lk{background:none;border-color:transparent;color:var(--mut);text-decoration:underline;padding:6px 4px;overflow-wrap:anywhere;text-align:left}button.lk:hover{background:none;border-color:transparent;color:var(--ink)}
-button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button{font:inherit;font-weight:500;border:1px solid var(--pri);background:var(--pri);color:var(--pri-ink);padding:0 14px;min-height:36px;cursor:pointer}
+button:hover{background:var(--pri-hover);border-color:var(--pri-hover);color:var(--pri-ink)}
+button.g{background:none;color:var(--ink);border-color:var(--sec2);font-weight:500}button.g:hover{background:var(--ink);border-color:var(--ink);color:var(--surf)}
+button.lk{background:none;border-color:transparent;color:var(--mut);font-weight:500;text-decoration:underline;padding:0 4px;overflow-wrap:anywhere;text-align:left}button.lk:hover{background:none;border-color:transparent;color:var(--ink)}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);pointer-events:auto}
-.m{position:relative;z-index:1;width:600px;max-width:calc(100vw - 32px);padding:0;border-left:0;overflow:hidden;border-radius:12px}
-.hd{background:#c62828;color:#fff;padding:12px 16px;display:flex;gap:12px;align-items:center;font-weight:500;font-size:16px}
-.ico{flex:none;width:32px;height:32px;border-radius:50%;background:#fff;color:#c62828;display:grid;place-items:center;font-size:20px;font-weight:500;line-height:1}
-.bd{padding:14px 18px 16px}.wl{font-size:13px;color:var(--caution);margin:8px 0 0}
-.cap{font-size:13px;color:var(--mut);margin:10px 0 0}.on{font-size:13px;color:var(--mut);margin:0 0 6px}.on b{color:var(--ink);font-weight:500}
-.sep{width:1px;height:28px;background:var(--line);margin:0 4px}`;
+.m{position:relative;z-index:1;width:600px;max-width:calc(100vw - 32px);padding:16px 18px;border-top: 4px solid var(--bad)}
+.wl{font-size:13px;color:var(--caution);margin:8px 0 0}
+.cap{font-size:12px;color:var(--mut);margin:10px 0 0}
+.sep{width:1px;height:28px;background:var(--line);margin:0 4px}` + ((window.__ggTheme && window.__ggTheme.FLAG_CSS) || '');
 
   // A click in the first moments after the dialog appears is ignored, so a page cannot time the dialog under its own button
   let armedAt = 0;
@@ -93,7 +94,9 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
     const c = el('div', 'c t');
     c.setAttribute('role', 'status');
     c.setAttribute('aria-label', 'Command copied');
-    c.append(el('h4', '', 'Copied a command.'), el('p', '', `Only paste it into ${where} if you trust this page.`));
+    const top = el('div', 'top');
+    if (window.__ggTheme) top.append(window.__ggTheme.flag());
+    c.append(top, el('h4', '', 'Copied a command.'), el('p', '', `Only paste it into ${where} if you trust this page.`));
     const row = el('div', 'b');
     row.append(mk('Got it', 'g', close));
     c.append(row);
@@ -111,9 +114,15 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 
   const trustHere = async () => {
     try {
-      const { settings } = await chrome.storage.local.get('settings');
+      const { settings, settingsTouched } = await chrome.storage.local.get(['settings', 'settingsTouched']);
       const list = Array.isArray(settings && settings.copyTrusted) ? settings.copyTrusted : [];
-      if (!list.includes(location.hostname)) await chrome.storage.local.set({ settings: { ...(settings || {}), copyTrusted: [...list, location.hostname] } });
+      const touched = Array.isArray(settingsTouched) ? settingsTouched : [];
+      if (!list.includes(location.hostname)) {
+        await chrome.storage.local.set({
+          settings: { ...(settings || {}), copyTrusted: [...list, location.hostname] },
+          settingsTouched: touched.includes('copyTrusted') ? touched : [...touched, 'copyTrusted'],
+        });
+      }
     } catch (e) { /* ignore */ }
   };
 
@@ -132,15 +141,14 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
     c.setAttribute('aria-modal', 'true');
     c.setAttribute('aria-labelledby', 'gg-t');
     c.setAttribute('aria-describedby', 'gg-d');
-    const hd = el('div', 'hd');
-    const ico = el('span', 'ico', '!');
-    ico.setAttribute('aria-hidden', 'true');
-    const t = el('span', '', copied ? 'Copied anyway. Be careful.' : src === 'page' ? 'Copy blocked: a page tried to trick you' : 'Copy blocked: check this command first');
+    const hd = el('div', 'top');
+    if (window.__ggTheme) hd.append(window.__ggTheme.flag());
+    hd.append(el('span', 'host', location.hostname));
+    const t = el('h2', 'tt', copied ? 'Copied anyway. Be careful.' : src === 'page' ? 'Copy blocked: a page tried to trick you' : 'Copy blocked: check this command first');
     t.id = 'gg-t';
-    hd.append(ico, t);
-    const bd = el('div', 'bd');
+    const bd = c;
     const lead = src === 'page' ? 'A page tried to copy a command you did not ask for' : src === 'button' ? 'You pressed Copy, but this command looks risky' : 'You tried to copy a command that looks risky';
-    const d = el('p', '', copied ? `This is the command (${why}). It is on your clipboard. Only paste it into ${where} if you trust this page and know what it does.` : `${lead} (${why}). It was not copied. Only copy it if you trust this page and know what it does.`);
+    const d = el('p', '', copied ? `This is the command (${why}). It is on your clipboard. Only paste it into ${where} if you trust this page and know what it does.` : `${lead} (${why}). It wasn\u2019t copied. Only copy it if you trust this page.`);
     d.id = 'gg-d';
     // Exactly what Copy will put on the clipboard. Hidden and direction-changing characters are shown as codes.
     const hidden = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\ufff9-\ufffb]/g;
@@ -154,15 +162,15 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
     if (!copied) armedAt = Date.now() + 600;
     let first;
     const copyNow = async (after) => {
-      if (await writeClip(text)) { settle(true); if (after) await after(); showBlocked(text, why, src, true); } else status.textContent = 'Could not copy it.';
+      if (await writeClip(text)) { settle(true); if (after) await after(); showBlocked(text, why, src, true); } else status.textContent = 'Couldn\u2019t copy it.';
     };
     if (copied) {
       first = mk('Close', '', close);
       row.append(first);
     } else {
       const h = location.hostname;
-      const leave = mk('Leave this page', 'leave', () => { settle(false); try { chrome.runtime.sendMessage({ type: 'giffgaff-leave', back: src !== 'page' }); } catch (e) { /* ignore */ } close(); });
-      row.append(mk('Copy this once', 'g', () => copyNow()), leave);
+      const leave = mk('Leave this page', '', () => { settle(false); try { chrome.runtime.sendMessage({ type: 'giffgaff-leave', back: src !== 'page' }); } catch (e) { /* ignore */ } close(); });
+      row.append(leave, mk('Copy anyway', 'g', () => copyNow()));
       if (src !== 'page') {
         const sep = el('span', 'sep');
         sep.setAttribute('aria-hidden', 'true');
@@ -172,13 +180,10 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
       }
       first = leave;
     }
-    const onl = el('p', 'on', 'On ');
-    onl.append(el('b', '', location.hostname));
     const hasHidden = shown !== text;
     const note = hasHidden || shown.length > 300 ? el('p', 'cap', (hasHidden ? 'Hidden characters are shown as codes like \u2039U+200B\u203a. ' : '') + `This is all ${text.length} characters. Scroll to read them.`) : null;
-    bd.append(...(copied ? [] : [onl]), d, code, ...(note ? [note] : []), row, status);
-    if (!copied) bd.append(el('p', 'cap', src === 'page' ? 'Leave this page closes the tab. Anything unsaved on it is lost.' : 'Leave this page goes back one page, or closes the tab if there is none. Anything unsaved on it is lost.'));
-    c.append(hd, bd);
+    bd.append(hd, t, d, code, ...(note ? [note] : []), row, status);
+    if (!copied) bd.append(el('p', 'cap', src === 'page' ? 'Leave this page closes the tab. Unsaved work on it is lost.' : 'Leave this page goes back, or closes the tab. Unsaved work on it is lost.'));
     root.append(el('div', 'scrim'), c);
     document.documentElement.append(host);
     first.focus();
@@ -198,7 +203,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
   // Copy it for the person without a dialog (a trusted site or a quiet level)
   const letThrough = async (id, text, toast) => {
     const ok = await writeClip(text);
-    post({ k: 'result', id, ok });
+    if (id != null) post({ k: 'result', id, ok });
     if (ok && toast) { prevFocus = document.activeElement; showToast(); }
   };
 
@@ -216,8 +221,56 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
     post({ k: 'ack', id: d.id });
     await loaded;
     const found = riskReason(d.text);
-    const why = found || 'it looks risky';
-    const src = found && active() && ['button', 'manual'].includes(d.src) ? d.src : 'page';
+    // Not risky: tell the page side to go ahead with its own copy
+    if (!found) { post({ k: 'result', id: d.id, pass: true }); return; }
+    decide(d.text, found, active() && copyClicked() ? 'button' : 'page', d.id);
+  });
+
+  // Ctrl + C, or a Copy button that uses execCommand: both raise a copy event. Checked after the page's own
+  // copy handlers have run (this listener is on window, so it runs last), using what is about to be copied.
+  // A real click on something that looks like a Copy button, in the last 2 seconds. Seen here, in our own
+  // world, and only for clicks the person made (isTrusted), so a page can't fake it.
+  let copyClickAt = 0;
+  document.addEventListener('click', (e) => {
+    if (!e.isTrusted) return;
+    try {
+      const el = e.target && e.target.closest ? e.target.closest('button,[role=button],a,[class*=copy i],[id*=copy i]') : null;
+      const cls = el && typeof el.className === 'string' ? el.className : '';
+      const label = el ? `${el.getAttribute('aria-label') || ''} ${el.title || ''} ${(el.textContent || '').slice(0, 40)} ${cls} ${el.id || ''}` : '';
+      copyClickAt = /copy/i.test(label) ? Date.now() : 0;
+    } catch (err) { /* ignore */ }
+  }, true);
+  const copyClicked = () => Date.now() - copyClickAt < 2000;
+  let keyCopyAt = 0;
+  window.addEventListener('keydown', (e) => { if (e.isTrusted && (e.ctrlKey || e.metaKey) && /^[cx]$/i.test(e.key)) keyCopyAt = Date.now(); }, true);
+  const selected = () => {
+    let t = '';
+    try { t = String(window.getSelection() || ''); } catch (e) { /* ignore */ }
+    const a = document.activeElement;
+    if (!t && a && typeof a.value === 'string' && a.selectionStart != null) t = a.value.slice(a.selectionStart, a.selectionEnd);
+    return t;
+  };
+  window.addEventListener('copy', (e) => {
+    if (!cfg.copyWarn && !host) return;
+    try {
+      const sel = selected().trim();
+      let data = '';
+      try { data = e.clipboardData ? e.clipboardData.getData('text/plain') : ''; } catch (err) { /* ignore */ }
+      data = (data || sel).trim();
+      const found = data ? riskReason(data) : null;
+      if (!found) return;
+      e.preventDefault();
+      try { e.clipboardData.clearData(); } catch (err) { /* ignore */ }
+      // Your own Ctrl + C of the text you selected, a Copy button you just pressed, or the page on its own
+      const src = Date.now() - keyCopyAt < 1000 && data === sel ? 'manual' : active() && copyClicked() ? 'button' : 'page';
+      decide(data, found, src, null);
+    } catch (err) { /* ignore */ }
+  });
+
+  function decide(text, found, srcIn, id) {
+    const d = { text, id };
+    const why = found;
+    const src = srcIn;
     const lvl = cfg.copyWarnLevel;
     // A page that copies on its own is always stopped, even on a site you trust
     const trusted = src !== 'page' && (cfg.copyTrusted || []).some((x) => match(String(x), location.hostname));
@@ -226,14 +279,14 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
     else if (src === 'button') mode = lvl === 'all' ? 'dialog' : lvl === 'note' ? 'toast' : 'quiet';
     else if (src === 'manual' && lvl !== 'all') mode = 'quiet';
     if (mode !== 'dialog') { letThrough(d.id, d.text, mode === 'toast'); return; }
-    if (host && pendingText === d.text) { pending.push(d.id); return; }
+    if (host && pendingText === d.text) { if (d.id != null) pending.push(d.id); return; }
     settle(false);
     close();
     prevFocus = document.activeElement;
-    pending = [d.id];
+    pending = d.id != null ? [d.id] : [];
     pendingText = d.text;
     showBlocked(d.text, why, src, false);
-  });
+  }
 
   load().then(() => post({ k: 'ready' }));
   window.addEventListener('DOMContentLoaded', () => post({ k: 'ready' }));

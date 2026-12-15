@@ -2,8 +2,8 @@ const $ = (id) => document.getElementById(id);
 const CF = 'https://speed.cloudflare.com';
 
 const SECTIONS = [
-  { id: 'overview', title: 'Overview', caption: 'Browser, IP and location', rows: [['browser', 'Browser'], ['os', 'OS'], ['timezone', 'Timezone'], ['ip', 'Public IP'], ['isp', 'ISP'], ['location', 'Location']] },
-  { id: 'network', title: 'Network', caption: 'Netskope, connection and speed', rows: [['netskope', 'Netskope'], ['xff', 'Forwarded-for IP'], ['connection', 'Connection'], ['down', 'Download'], ['up', 'Upload'], ['latency', 'Latency'], ['jitter', 'Jitter'], ['drift', 'Clock drift']] },
+  { id: 'overview', title: 'Overview', caption: 'Browser, IP and location', rows: [['browser', 'Browser'], ['os', 'OS'], ['timezone', 'Timezone'], ['ip', 'Public IP'], ['nsip', 'Netskope IP'], ['isp', 'ISP'], ['location', 'Location']] },
+  { id: 'network', title: 'Network', caption: 'Netskope, connection and speed', rows: [['netskope', 'Netskope'], ['connection', 'Connection'], ['down', 'Download'], ['up', 'Upload'], ['latency', 'Latency'], ['jitter', 'Jitter'], ['drift', 'Clock drift']] },
   { id: 'device', title: 'Device', caption: 'Hardware, screen and battery', rows: [['hardware', 'Hardware'], ['gpu', 'GPU'], ['screen', 'Screen'], ['language', 'Language'], ['battery', 'Battery'], ['storage', 'Storage quota'], ['localip', 'Device IP']] },
   { id: 'page', title: 'This page', caption: 'Load timing for this tab', rows: [['pagehost', 'Page'], ['viewport', 'Viewport'], ['connect', 'DNS / TCP / TLS'], ['ttfb', 'Time to first byte']] },
 ];
@@ -155,23 +155,24 @@ function problem() {
 function renderHeadline() {
   const p = problem();
   let text;
-  if (p === 'offline') text = "You're offline";
+  if (p === 'offline') text = "You\u2019re offline";
   else if (p === 'netskope') text = 'Netskope is off';
   else if (p === 'chrome') text = 'Update Chrome';
   else if (p === 'os') text = 'Update macOS';
   else if (state.ns === true) text = 'Ready to work';
-  else text = "You're online";
+  else text = "You\u2019re online";
   // Not shown on screen: the checklist rows carry the detail. It is the page heading for screen readers and goes into Copy details.
   $('head-status').textContent = text;
   renderChecklist();
-  renderActions();
   renderLast();
 }
 
-// Run all checks leads when all is well
-function renderActions() {
-  const bad = problem() !== null;
-  $('speed-test-btn').classList.toggle('primary', !bad);
+// The header icon buttons show their state by icon and by name (a label shows on hover and keyboard focus)
+function iconState(btn, state, label) {
+  btn.dataset.state = state;
+  btn.setAttribute('aria-label', label);
+  const tip = btn.querySelector('.hb-tip');
+  if (tip) tip.textContent = label;
 }
 
 
@@ -190,7 +191,7 @@ function checkRows() {
 
   const ns = { key: 'ns', label: 'Netskope', stale: state.stale.ns };
   if (!online) Object.assign(ns, { s: 'wait', detail: 'Waiting for internet', stale: false });
-  else if (state.ns === true) Object.assign(ns, { s: 'ok', detail: 'Connected' });
+  else if (state.ns === true) Object.assign(ns, { s: 'ok', detail: state.nsDc ? `Connected \u00b7 ${state.nsDc}` : 'Connected' });
   else if (state.ns === false) {
     Object.assign(ns, { s: 'bad', detail: 'Not connected' });
   } else if (state.nsChecked) Object.assign(ns, { s: 'unk', detail: 'Status unavailable', act: { text: 'Try again', run: () => renderNetskope(true) } });
@@ -202,7 +203,7 @@ function checkRows() {
     if (state.chromeStatus === 'ok') Object.assign(c, { s: 'ok', detail: state.chromeDetail || 'Up to date' });
     else if (state.chromeStatus === 'warn') Object.assign(c, { s: 'warn', detail: state.chromeDetail || 'Update available' });
     else if (state.chromeStatus === 'bad') Object.assign(c, { s: 'bad', detail: state.chromeDetail || 'Out of date' });
-    else if (state.chromeFailed) Object.assign(c, { s: 'unk', detail: "Couldn't check" });
+    else if (state.chromeFailed) Object.assign(c, { s: 'unk', detail: "Couldn\u2019t check" });
     else Object.assign(c, { s: 'wait', detail: online ? 'Checking…' : 'Waiting for internet' });
     rows.push(c);
   }
@@ -210,7 +211,8 @@ function checkRows() {
     const o = { key: 'os', label: 'macOS', stale: state.stale.browser };
     const ver = state.mac;
     if (state.osStatus === 'ok' || state.osStatus === 'warn' || state.osStatus === 'bad') {
-      Object.assign(o, { s: state.osStatus, detail: `${ver}. ${state.osDetail || 'Up to date'}` });
+      // Status first, then the version, then when it came out (osDetail is the whole line)
+      Object.assign(o, { s: state.osStatus, detail: state.osDetail || `Up to date \u00b7 ${ver}` });
     } else Object.assign(o, { s: 'wait', detail: ver });
     rows.push(o);
   }
@@ -223,14 +225,19 @@ function checkRows() {
     const old = state.speedAt && Date.now() - state.speedAt > 60000;
     Object.assign(sp, { s: 'ok', detail: parts.join(' · ') + (old ? ` (${ago(state.speedAt)})` : '') });
   } else if (!online) Object.assign(sp, { s: 'wait', detail: 'Needs internet' });
-  else Object.assign(sp, { s: 'none', detail: 'Not tested yet', act: { text: 'Run', run: runTests } });
+  else Object.assign(sp, { s: 'none', detail: 'Not tested yet \u00b7 press \u25b6 at the top to run' });
   rows.push(sp);
   return rows;
 }
 
 function renderChecklist() {
-  drawRows($('checklist'), checkRows());
-  if (typeof renderCall === 'function') renderCall();
+  const rows = checkRows();
+  drawRows($('checklist'), rows);
+  // The Status heading: how many checks need the person, or all good once none are still checking
+  const needs = rows.filter((r) => ['bad', 'warn', 'unk'].includes(r.s)).length;
+  const note = $('status-note');
+  note.textContent = needs ? `${needs} need${needs === 1 ? 's' : ''} you` : rows.some((r) => r.s === 'wait') ? '' : 'All good';
+  note.classList.toggle('needs', needs > 0);
 }
 
 function drawRows(list, rows) {
@@ -282,7 +289,7 @@ function saveSnapshot() {
   try {
     chrome.storage.local.set({ lastCheck: {
       t: state.checkedAt, ns: state.ns, chrome: state.chromeStatus, chromeDetail: state.chromeDetail,
-      os: state.osStatus, osDetail: state.osDetail, down: state.down, latency: state.latency, speedAt: state.speedAt,
+      os: state.osStatus, osLine: state.osDetail, down: state.down, latency: state.latency, speedAt: state.speedAt,
     } }).catch(() => {});
   } catch (e) { /* ignore */ }
 }
@@ -295,7 +302,7 @@ function hydrate(snap) {
     state.chromeStatus = snap.chrome || null;
     state.chromeDetail = snap.chromeDetail || '';
     state.osStatus = snap.os || null;
-    state.osDetail = snap.osDetail || '';
+    state.osDetail = snap.osLine || ''; // osDetail in older snapshots had no version in it: not reused
     state.stale.browser = true;
   }
   if (snap.down != null) { state.down = snap.down; state.latency = snap.latency ?? null; state.speedAt = snap.speedAt || snap.t; }
@@ -394,6 +401,7 @@ const CHROME_GRACE_DAYS = 14;
 async function checkChrome() {
   if (!state.chrome || !state.chromePlatform) { state.chromeKnown = false; return; }
   state.chromeKnown = true;
+  await cacheReady;
   let latest = cacheGet('giffgaff-chrome-latest2'); // { v: version, since: ms when it first reached stable, or null }
   if (!latest) {
     const base = `https://versionhistory.googleapis.com/v1/chrome/platforms/${state.chromePlatform}/channels/stable/versions`;
@@ -427,14 +435,31 @@ async function checkChrome() {
   }
 }
 
+// When a macOS release came out, short: "today", "3 days ago", "2 weeks ago", then the date ("15 Sept 2025")
+function outWhen(iso) {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return '';
+  const days = Math.floor((Date.now() - t) / 86400000);
+  if (days <= 0) return 'today';
+  if (days === 1) return 'yesterday';
+  if (days < 7) return `${days} days ago`;
+  if (days < 14) return 'last week';
+  if (days < 30) return `${Math.floor(days / 7)} weeks ago`;
+  const d = new Date(t);
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+}
+// "out 3 days ago", or "out 15 Sept 2025" for older ones
+const outPhrase = (iso) => { const w = outWhen(iso); return w ? `out ${w}` : ''; };
+
 async function checkMac() {
   if (!state.mac) return;
-  let cycles = cacheGet('giffgaff-macos-cycles');
+  await cacheReady;
+  let cycles = cacheGet('giffgaff-macos-cycles3');
   if (!cycles) {
     const { body } = await fetchBody('https://endoflife.date/api/macos.json', {}, 'json');
     if (!Array.isArray(body)) return;
-    cycles = body.map((x) => ({ cycle: String(x.cycle), latest: String(x.latest), eol: x.eol }));
-    cacheSet('giffgaff-macos-cycles', cycles);
+    cycles = body.map((x) => ({ cycle: String(x.cycle), latest: String(x.latest), eol: x.eol, released: x.releaseDate || '', latestOut: x.latestReleaseDate || '' }));
+    cacheSet('giffgaff-macos-cycles3', cycles);
   }
   const major = String(parseInt(state.mac, 10));
   const entry = cycles.find((x) => x.cycle === major);
@@ -445,17 +470,22 @@ async function checkMac() {
   if (ended) {
     setNote('os', 'Out of date, no longer supported', 'note-bad');
     state.osStatus = 'bad';
-    state.osDetail = 'Out of date, no longer supported';
+    state.osDetail = `Out of date \u00b7 ${state.mac} \u00b7 no longer supported`;
   } else {
     const newest = Math.max(...cycles.map((x) => parseInt(x.cycle, 10)).filter(Number.isFinite));
-    const newer = newest > parseInt(major, 10) ? `macOS ${newest}` : null;
+    const newerEntry = newest > parseInt(major, 10) ? cycles.find((x) => parseInt(x.cycle, 10) === newest) : null;
+    const newer = newerEntry ? `macOS ${newest}` : null;
+    const newerOut = newerEntry && outWhen(newerEntry.released) ? `${newer} came out ${outWhen(newerEntry.released)}` : (newer ? `${newer} is also out` : '');
+    const latestOut = outPhrase(entry.latestOut);
     if (cmpVersion(state.mac, entry.latest) < 0) {
-      setNote('os', `Update available (${entry.latest})${newer ? `. ${newer} is also out` : ''}`, 'note-warn');
+      setNote('os', `Update to ${entry.latest}${latestOut ? `, ${latestOut}` : ''}${newer ? `. ${newerOut}` : ''}`, 'note-warn');
       state.osStatus = 'warn';
-      state.osDetail = `Update available (${entry.latest})`;
-    } else if (newer) {
-      setNote('os', `Newer version available (${newer})`, 'note-newer');
-      state.osDetail = `Up to date. ${newer} is also out`;
+      state.osDetail = `Update available \u00b7 ${state.mac} \u2192 ${entry.latest}${latestOut ? ` \u00b7 ${latestOut}` : ''}`;
+    } else {
+      // On the newest update: say when it came out ("Up to date · out 3 days ago")
+      const mine = cmpVersion(state.mac, entry.latest) === 0 ? latestOut : '';
+      state.osDetail = `Up to date \u00b7 ${state.mac}${mine ? ` \u00b7 ${mine}` : ''}${newer ? `\n${newerOut}` : ''}`;
+      if (newer) setNote('os', `Newer version available (${newer}${newerEntry.released ? `, ${outPhrase(newerEntry.released)}` : ''})`, 'note-newer');
     }
   }
 }
@@ -463,7 +493,8 @@ async function checkMac() {
 // Any failure here just leaves the rows without a note
 async function checkVersions() {
   const results = await Promise.allSettled([checkChrome(), checkMac()]);
-  if (results[0].status === 'rejected') state.chromeFailed = true;
+  if (results[0].status === 'rejected') { state.chromeFailed = true; logProblem('Chrome version check', results[0].reason); }
+  if (results[1].status === 'rejected') logProblem('macOS version check', results[1].reason);
   state.stale.browser = false;
   saveSnapshot();
   renderHeadline();
@@ -487,7 +518,7 @@ function renderOnline() {
   const btn = $('speed-test-btn');
   if (!testsRunning) {
     btn.disabled = !online;
-    btn.textContent = online ? 'Run all checks' : 'Offline';
+    iconState(btn, online ? 'ready' : 'offline', online ? 'Run all checks' : 'Offline: reconnect to run checks');
   }
   $('offline-hint').hidden = online;
 }
@@ -544,18 +575,19 @@ async function fetchBody(url, opts = {}, read = 'text', timeoutMs = 15000) {
   }
 }
 
-// Short-lived cache so reopening the popup doesn't re-send the user's IP to
-// the lookup sites each time. Lives in this extension's own localStorage.
+// Short-lived cache so reopening the popup doesn't re-send the user's IP to the lookup sites each time.
+// Kept in session storage (cleared when Chrome closes), read once when the popup opens.
 const CACHE_MS = 5 * 60 * 1000;
+let CACHE = {};
+const cacheReady = chrome.storage.session.get('ggCache').then(({ ggCache }) => { CACHE = ggCache && typeof ggCache === 'object' ? ggCache : {}; }).catch(() => {});
+try { ['giffgaff-ipinfo', 'giffgaff-chrome-latest2', 'giffgaff-macos-cycles', 'giffgaff-macos-cycles3', 'giffgaff-netskope'].forEach((k) => localStorage.removeItem(k)); } catch (e) { /* the old localStorage cache, before v1.159 */ }
+const cacheSave = () => chrome.storage.session.set({ ggCache: CACHE }).catch(() => {});
 function cacheGet(key, ttl = CACHE_MS) {
-  try {
-    const c = JSON.parse(localStorage.getItem(key));
-    return c && Date.now() - c.t < ttl ? c.v : null;
-  } catch (e) { return null; }
+  const c = CACHE[key];
+  return c && Date.now() - c.t < ttl ? c.v : null;
 }
-function cacheSet(key, v) {
-  try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), v })); } catch (e) { /* ignore */ }
-}
+function cacheSet(key, v) { CACHE[key] = { t: Date.now(), v }; cacheSave(); }
+function cacheDrop(...keys) { for (const k of keys) delete CACHE[k]; cacheSave(); }
 
 // ─── Netskope ─────────────────────────────────────────────────────
 
@@ -566,25 +598,52 @@ const NETSKOPE_CACHE_MS = 5 * 1000;
 
 async function netskopeStatus(fresh = false) {
   if (fresh) {
-    try { localStorage.removeItem('giffgaff-netskope'); } catch (e) { /* ignore */ }
+    cacheDrop('giffgaff-netskope');
   }
+  await cacheReady;
   const cached = cacheGet('giffgaff-netskope', NETSKOPE_CACHE_MS);
   if (cached) return cached;
+  if (!nsInflight) nsInflight = fetchNetskope().finally(() => { nsInflight = null; });
+  return nsInflight;
+}
+
+let nsInflight = null;
+async function fetchNetskope() {
   const { body: html } = await fetchBody('https://notskope.com/');
   // One line per table cell, so adjacent cells can't run together
   const lines = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, '').replace(/<[^>]*>/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean);
   const grab = (re) => lines.map((l) => l.match(re)?.[1]).find(Boolean) ?? null;
-  const text = lines.join('\n');
+  // Bold/inline tags split sentences across lines, so match phrases on one flat string
+  const text = lines.join(' ');
   let steered = null;
   if (/not steering/i.test(text)) steered = false;
   else if (STEERED_PATTERN.test(text)) steered = true;
+  // "data center in London, United Kingdom (LON2)" -> "London (LON2)"
+  const dcm = text.match(/data cent(?:er|re) in\s+([^,(]+?)\s*(?:,[^(]*)?\(([A-Z0-9]{2,8})\)/i);
   const result = {
     steered,
+    dc: dcm ? `${dcm[1].trim()} (${dcm[2]})` : null,
     ip: grab(/source IP address is\s+(.+)$/i),
     xff: grab(/XFF IP address is\s+(.+)$/i),
   };
   cacheSet('giffgaff-netskope', result);
   return result;
+}
+
+// Behind Netskope, the site sees Netskope's address; the XFF header carries your own.
+// Without Netskope, the source address is already yours.
+const isIp = (v) => {
+  v = v || '';
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(v)) return v.split('.').every((n) => Number(n) <= 255);
+  return /^[0-9a-f:.]+$/i.test(v) && v.includes(':') && v.length <= 45;
+};
+function addresses(r) {
+  const src = isIp((r.ip || '').trim()) ? r.ip.trim() : null;
+  const first = (r.xff || '').split(',')[0].trim();
+  const xff = isIp(first) ? first : null;
+  // Behind Netskope with no usable XFF: the source is Netskope's, and your own address is unknown
+  if (r.steered === true) return { mine: xff, netskope: src };
+  return { mine: src, netskope: null };
 }
 
 function renderSites() {
@@ -626,6 +685,7 @@ function markCurrentSite(href) {
 
 // A failed lookup says what failed and offers a retry
 function showRetry(id, message, retry) {
+  logProblem(id === 'netskope' ? 'Netskope check' : id === 'location' ? 'Location check' : id, message).then(renderProblems);
   const h = $(`info-${id}-hint`);
   h.className = 'hint';
   h.textContent = `${message} `;
@@ -650,11 +710,12 @@ async function renderNetskope(fresh = false) {
   try {
     const r = await netskopeStatus(fresh);
     state.ns = r.steered;
+    state.nsDc = r.steered === true && r.dc ? r.dc : null;
     state.nsChecked = true;
     state.stale.ns = false;
     state.checkedAt = Date.now();
     if (r.steered === true) {
-      set('netskope', 'Connected', 'status-online');
+      set('netskope', r.dc ? `Connected \u00b7 ${r.dc}` : 'Connected', 'status-online');
       setFlag('Connected', 'flag-ok');
       setHint('notskope.com is going through Netskope.');
     } else if (r.steered === false) {
@@ -664,19 +725,20 @@ async function renderNetskope(fresh = false) {
     } else {
       set('netskope', 'Not available');
       setFlag('Netskope unknown');
-      setHint("The check page gave an answer this extension doesn't recognise.");
+      setHint("The check page gave an answer this extension doesn\u2019t recognise.");
     }
-    set('ip', r.ip || 'Not available');
-    set('xff', r.xff ? r.xff.replace(/^not set$/i, 'Not set') : 'Not available');
+    const a = addresses(r);
+    set('ip', a.mine || 'Not available');
+    set('nsip', a.netskope || (r.steered === false ? 'Not in use' : 'Not available'));
   } catch (e) {
     state.ns = null;
     state.nsChecked = true;
     state.stale.ns = false;
     set('netskope', 'Not available');
     set('ip', 'Not available');
-    set('xff', 'Not available');
+    set('nsip', 'Not available');
     setFlag('Netskope unavailable');
-    showRetry('netskope', "Couldn't reach notskope.com.", () => renderNetskope(true));
+    showRetry('netskope', "Couldn\u2019t reach notskope.com.", () => renderNetskope(true));
   }
   if (state.ns !== null) saveSnapshot();
   renderHeadline();
@@ -722,10 +784,15 @@ async function renderLocalIp() {
 
 async function renderIsp() {
   try {
-    let d = cacheGet('giffgaff-ipinfo');
+    let mine = null;
+    try { mine = addresses(await netskopeStatus()).mine; } catch (e) { /* fall back to the address ipinfo sees */ }
+    await cacheReady;
+    const c = cacheGet('giffgaff-ipinfo');
+    let d = c && c.d && c.for === mine ? c.d : null;
     if (!d) {
-      d = (await fetchBody('https://ipinfo.io/json', {}, 'json')).body;
-      cacheSet('giffgaff-ipinfo', d);
+      const url = mine ? `https://ipinfo.io/${encodeURIComponent(mine)}/json` : 'https://ipinfo.io/json';
+      d = (await fetchBody(url, {}, 'json')).body;
+      cacheSet('giffgaff-ipinfo', { for: mine, d });
     }
     $('info-location-hint').hidden = true;
     const org = d.org || 'Not available';
@@ -740,8 +807,8 @@ async function renderIsp() {
   } catch (e) {
     set('isp', 'Not available');
     set('location', 'Not available');
-    showRetry('location', "Couldn't reach ipinfo.io.", () => {
-      try { localStorage.removeItem('giffgaff-ipinfo'); } catch (err) { /* ignore */ }
+    showRetry('location', "Couldn\u2019t reach ipinfo.io.", () => {
+      cacheDrop('giffgaff-ipinfo');
       renderIsp();
     });
   }
@@ -818,42 +885,69 @@ async function latencyAndDrift() {
   }
 }
 
-async function download() {
+// Reads the 10 MB as it arrives, so the speed so far can be shown while it downloads (the warp Easter egg uses it)
+async function download(onLive) {
   const bytes = 10_000_000;
-  const t = performance.now();
-  const { body: buf } = await fetchBody(`${CF}/__down?bytes=${bytes}`, {}, 'arrayBuffer', 30000);
-  state.down = ((buf.byteLength * 8) / ((performance.now() - t) / 1000) / 1e6).toFixed(1);
-  set('down', `${state.down} Mbps`);
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const t = performance.now();
+    const res = await fetch(`${CF}/__down?bytes=${bytes}`, { cache: 'no-store', signal: ctl.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const reader = res.body.getReader();
+    let got = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      got += value.byteLength;
+      const secs = (performance.now() - t) / 1000;
+      if (onLive && secs > 0.05) onLive((got * 8) / secs / 1e6);
+    }
+    state.down = ((got * 8) / ((performance.now() - t) / 1000) / 1e6).toFixed(1);
+    set('down', `${state.down} Mbps`);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function upload() {
   const bytes = 5_000_000;
   const t = performance.now();
   await fetchBody(`${CF}/__up`, { method: 'POST', body: new Uint8Array(bytes) }, 'arrayBuffer', 30000);
-  set('up', `${((bytes * 8) / ((performance.now() - t) / 1000) / 1e6).toFixed(1)} Mbps`);
+  state.up = ((bytes * 8) / ((performance.now() - t) / 1000) / 1e6).toFixed(1);
+  set('up', `${state.up} Mbps`);
 }
 
 let testsRunning = false;
 
-async function runTests() {
+// hooks (optional, for the warp Easter egg): phase(name) as each test starts, live(mbps) during the download
+async function runTests(hooks = {}) {
+  const phase = hooks.phase || (() => {});
   const btn = $('speed-test-btn');
   testsRunning = true;
   btn.disabled = true;
-  btn.textContent = 'Testing…';
+  iconState(btn, 'busy', 'Checking\u2026');
   renderHeadline();
   for (const id of NOT_TESTED) set(id, 'Testing…');
+  const got = { latency: null, down: null, up: null }; // this run's results only
   try {
+    phase('ping');
     await latencyAndDrift();
+    got.latency = state.latency;
   } catch (e) {
     ['latency', 'jitter', 'drift'].forEach((x) => set(x, 'Test failed'));
   }
   try {
-    await download();
+    phase('down');
+    await download(hooks.live);
+    got.down = state.down;
   } catch (e) {
     set('down', 'Test failed');
   }
   try {
+    phase('up');
     await upload();
+    got.up = state.up;
   } catch (e) {
     set('up', 'Test failed');
   }
@@ -861,10 +955,54 @@ async function runTests() {
   testsRunning = false;
   updateSub();
   saveSnapshot();
-  announce(state.down != null ? `Tests finished. Download ${state.down} megabits per second.` : 'Tests finished with errors.');
+  announce(state.down != null ? `Tests finished. Download ${state.down} megabits per second.` : 'Some checks couldn\u2019t finish. Press \u25b6 at the top to try again.');
   btn.disabled = !navigator.onLine;
-  btn.textContent = navigator.onLine ? 'Run all checks' : 'Offline';
+  iconState(btn, navigator.onLine ? 'ready' : 'offline', navigator.onLine ? 'Run all checks' : 'Offline: reconnect to run checks');
+  return got;
 }
+
+// ─── Recent problems (last 50, this Chrome session) ────────────
+async function loadProblems() {
+  try { const { ggProblems } = await chrome.storage.session.get('ggProblems'); return Array.isArray(ggProblems) ? ggProblems : []; } catch (e) { return []; }
+}
+const problemLine = (p) => `${new Date(p.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} ${p.where}: ${p.msg}`;
+let problemsCache = [];
+async function renderProblems() {
+  const list = await loadProblems();
+  problemsCache = list;
+  const ul = $('problems-list');
+  ul.textContent = '';
+  $('problems-n').textContent = list.length ? `(${list.length})` : '';
+  $('problems-copy').hidden = !list.length;
+  $('problems-clear').hidden = !list.length;
+  if (!list.length) {
+    const li = document.createElement('li');
+    li.className = 'none';
+    li.textContent = 'Nothing has gone wrong since Chrome opened.';
+    ul.append(li);
+    return;
+  }
+  for (const p of list) {
+    const li = document.createElement('li');
+    const tm = document.createElement('time');
+    tm.dateTime = new Date(p.t).toISOString();
+    tm.textContent = new Date(p.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    li.append(tm, `${p.where}: ${p.msg}`);
+    ul.append(li);
+  }
+}
+$('problems-copy').addEventListener('click', async () => {
+  const list = await loadProblems();
+  try { await navigator.clipboard.writeText(['giffgaff Assistant: recent problems', ...list.map(problemLine)].join('\n')); announce('Problems copied'); $('problems-copy').textContent = 'Copied'; } catch (e) { announce('Couldn\u2019t copy. Select the text and press Ctrl+C.'); }
+  setTimeout(() => { $('problems-copy').textContent = 'Copy for IT'; }, 2000);
+});
+$('problems-clear').addEventListener('click', async () => {
+  try { await chrome.storage.session.remove('ggProblems'); } catch (e) { /* ignore */ }
+  announce('Problems cleared');
+  renderProblems();
+  $('problems-h').focus();
+});
+renderProblems();
 
 // ─── Copy details ─────────────────────────────────────────────────
 
@@ -885,6 +1023,7 @@ function detailsText() {
     }
     lines.push('');
   }
+  if (problemsCache.length) lines.push('[Recent problems]', ...problemsCache.slice(0, 10).map(problemLine), '');
   return lines.join('\n').trim();
 }
 
@@ -892,13 +1031,13 @@ async function copyDetails() {
   const btn = $('copy-btn');
   try {
     await navigator.clipboard.writeText(detailsText());
-    btn.textContent = 'Copied';
+    iconState(btn, 'done', 'Copied');
     announce('Details copied to clipboard');
   } catch (e) {
-    btn.textContent = 'Copy failed';
-    announce('Copy failed');
+    iconState(btn, 'idle', 'Couldn\u2019t copy');
+    announce('Couldn\u2019t copy. Select the text and press Ctrl+C.');
   }
-  setTimeout(() => { btn.textContent = 'Copy details'; }, 2000);
+  setTimeout(() => { iconState(btn, 'idle', 'Copy details for IT'); }, 2000);
 }
 
 // ─── Init ─────────────────────────────────────────────────────────
@@ -906,7 +1045,7 @@ async function copyDetails() {
 function checkAgain() {
   state.checking = true;
   renderLast();
-  try { ['giffgaff-ipinfo', 'giffgaff-chrome-latest2', 'giffgaff-macos-cycles'].forEach((k) => localStorage.removeItem(k)); } catch (e) { /* ignore */ }
+  cacheDrop('giffgaff-ipinfo', 'giffgaff-chrome-latest2', 'giffgaff-macos-cycles3');
   return Promise.allSettled([renderNetskope(true), renderIsp(), checkVersions()]).then(() => {
     state.checking = false;
     renderHeadline();
@@ -952,42 +1091,85 @@ async function renderThisSite() {
   hb.textContent = host;
   head.append(hb);
   box.append(head);
-  const row = (kind, title, sub, on, exact) => {
+  // Okta sign-in guard: why the password box is (or isn't) blocked here. The guard sets a red × on the tab
+  // when it has actually blocked a sign-in form, so that is the source of truth for "blocked".
+  const gs = await getSettings();
+  let blockedHere = false;
+  try { const [tab] = await chrome.tabs.query({ active: true, currentWindow: true }); blockedHere = tab && (await chrome.action.getBadgeText({ tabId: tab.id })) === '\u00d7'; } catch (e) { /* ignore */ }
+  const ol = gs.oktaGuard ? await window.__ggOkta.read() : null;
+  const okHere = !!ol && ol.all.has(host);
+  if (ol && (blockedHere || (okHere && isOktaHost(host)))) {
+    const ok = !blockedHere;
     const r = document.createElement('div');
     r.className = 'sc-row';
+    const ic = document.createElement('span');
+    ic.className = 'check-ic ' + (ok ? 'ok' : 'bad');
+    ic.setAttribute('aria-hidden', 'true');
+    ic.textContent = ok ? '✓' : '×';
     const t = document.createElement('span');
+    t.className = 'sc-txt';
+    t.append(ok ? 'Okta sign-in approved' : 'Okta sign-in blocked');
+    const sm = document.createElement('small');
+    // Say who decided, so the wording matches what Settings lets you do
+    const why = ol.twins.includes(host) ? 'Approved by IT (admin console). This page can take your password.' : 'Approved by IT. This page can take your password.';
+    sm.textContent = ok ? why : 'Not on the approved list. Only IT can add pages.';
+    t.append(sm);
+    r.append(ic, t);
+    box.append(r);
+    box.classList.toggle('is-blocked', !ok);
+  } else box.classList.remove('is-blocked');
+  // Which Settings entry covers this site when it is not listed by its own name
+  const coveredBy = async (kind) => {
+    if (kind === 'watch') return ((await loadList()).find(({ d }) => host.endsWith('.' + d)) || {}).d || '';
+    return (((await getSettings())[listKey[kind]]) || []).find((e) => shieldValid(e) && shareMatch(e, host)) || '';
+  };
+  const what = { watch: 'sites you share on', hide: 'sites hidden while you share', blur: 'sites to blur' };
+  const row = async (kind, title, sub, on, exact) => {
+    const r = document.createElement('div');
+    r.className = 'sc-row';
+    // State is the round icon on the left (as in the checks above); the right side is always one button
+    const ic = document.createElement('span');
+    ic.className = 'check-ic ' + (on ? 'ok' : 'off');
+    ic.setAttribute('aria-hidden', 'true');
+    ic.textContent = on ? '\u2713' : '';
+    const t = document.createElement('span');
+    t.className = 'sc-txt';
     t.append(title);
     const sm = document.createElement('small');
-    sm.textContent = sub;
+    sm.textContent = on ? `On for this site. ${sub}` : sub;
+    if (on && !exact) {
+      const by = await coveredBy(kind);
+      sm.textContent = by ? `On through ${by} in Settings.` : `On through Settings. ${sub}`;
+    }
     t.append(sm);
-    r.append(t);
+    r.append(ic, t);
     if (on) {
-      const w = document.createElement('span');
-      const d = document.createElement('span');
-      d.className = 'sc-done';
-      d.textContent = exact ? '\u2713 Added' : '\u2713 Covered';
-      w.append(d);
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.className = 'sc-btn sc-rm';
+      rm.textContent = 'Remove';
       if (exact) {
-        const rm = document.createElement('button');
-        rm.type = 'button';
-        rm.className = 'sc-rm';
-        rm.textContent = 'Remove';
+        rm.setAttribute('aria-label', `Remove ${host} from ${what[kind]}`);
         rm.addEventListener('click', async () => { await uncommitSite(kind, host); announce('Removed'); renderThisSite(); });
-        w.append(' ', rm);
+      } else {
+        rm.disabled = true;
+        rm.title = 'Change this in Settings';
       }
-      r.append(w);
+      r.append(rm);
     } else {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'sc-add';
+      b.className = 'sc-btn sc-add';
       b.textContent = 'Add';
+      b.setAttribute('aria-label', `Add ${host} to ${what[kind]}`);
       b.addEventListener('click', () => addThisSite(kind, host, b));
       r.append(b);
     }
     return r;
   };
-  box.append(row('watch', 'Watch for screen sharing', 'Shows the FYI note when you share here', st.watch, st.watchExact));
-  box.append(row('private', 'Keep this site private', 'Shield blur, share note and tab hiding use it', st.priv, st.privExact));
+  box.append(await row('watch', 'Name my private tabs when I share here', 'Lists your other private tabs when you share from this site', st.watch, st.watchExact));
+  box.append(await row('hide', 'Hide this site while I share', 'Hidden in other tabs, and named in the share note', st.hide, st.hideExact));
+  box.append(await row('blur', 'Blur this site when I step away', 'Blurs the page after a while without mouse or keys', st.blur, st.blurExact));
   box.hidden = false;
 }
 
@@ -997,23 +1179,126 @@ async function addThisSite(kind, host, btn) {
     const s = await getSettings();
     let ask = null;
     if (kind === 'watch') ask = { permissions: ['tabs'], origins: watchOrigins(host) };
-    else if (s.shoulderShield || s.hidePrivateTabs) ask = { origins: [shieldPattern(host)] };
+    else if ((kind === 'blur' && s.shoulderShield) || (kind === 'hide' && s.hidePrivateTabs)) ask = { origins: [shieldPattern(host)] };
     if (ask) {
       // Chrome's prompt can close this popup. The background finishes the add if it does.
       try { await chrome.storage.session.set({ ggPending: { kind, host, t: Date.now() } }); } catch (e) { /* ignore */ }
       let ok = false;
       try { ok = await chrome.permissions.request(ask); } catch (e) { ok = false; }
-      if (!ok) { try { await chrome.storage.session.remove('ggPending'); } catch (e) { /* ignore */ } announce('Permission not given. Nothing was added'); btn.disabled = false; return; }
+      if (!ok) { try { await chrome.storage.session.remove('ggPending'); } catch (e) { /* ignore */ } announce('Chrome access wasn\u2019t given, so nothing was added.'); btn.disabled = false; return; }
     }
     await commitSite(kind, host);
     try { await chrome.storage.session.remove('ggPending'); } catch (e) { /* ignore */ }
-    announce(kind === 'watch' ? 'Watching this site for screen sharing' : 'This site is now private');
+    announce(kind === 'watch' ? `Your private tabs will be named when you share on ${host}` : kind === 'hide' ? `${host} is now hidden while you share` : `${host} is now blurred when you step away`);
   } catch (e) { btn.disabled = false; return; }
   renderThisSite();
 }
 
+// ---- Service status: a section using the same icons as the checks ----
+const agoText = (t) => {
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? 'just now' : m === 1 ? '1 min ago' : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
+};
+let statusOpenedByUser = null; // null until the person opens or closes the section themselves
+// 12:40, or "14 Dec, 12:40" when it isn't today
+function clockText(t) {
+  const d = new Date(t);
+  const hm = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  return d.toDateString() === new Date().toDateString() ? hm : `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}, ${hm}`;
+}
+
+async function renderStatus() {
+  const wrap = $('status-wrap');
+  if (!currentSettings.serviceStatus) { wrap.hidden = true; return; }
+  let host = '';
+  try { const [tab] = await chrome.tabs.query({ active: true, currentWindow: true }); const u = new URL((tab && tab.url) || ''); if (u.protocol === 'https:') host = u.hostname; } catch (e) { /* not a web page */ }
+  let res = null;
+  try { res = await chrome.runtime.sendMessage({ type: 'gg-status-popup', host }); } catch (e) { /* background asleep */ }
+  if (!res || !res.on) { wrap.hidden = true; return; }
+  const feeds = (res.feeds || []).filter((f) => f.here || f.live.length || f.stale);
+  if (!feeds.length) { wrap.hidden = true; return; }
+  const incidents = feeds.reduce((n, f) => n + f.live.length, 0);
+  const unreachable = feeds.filter((f) => f.stale).length;
+  const sum = $('status-sum');
+  sum.textContent = incidents ? (incidents === 1 ? '1 incident' : `${incidents} incidents`) : unreachable ? 'Can\u2019t check' : 'No issues';
+  sum.className = 'sec-sum ' + (incidents ? 'warn' : unreachable ? 'unk' : 'ok');
+  const list = $('status-list');
+  list.textContent = '';
+  for (const f of feeds) {
+    const live = f.live[0];
+    const li = document.createElement('li');
+    li.className = 'check st-check';
+    const ic = document.createElement('span');
+    const s = live ? 'warn' : f.stale ? 'unk' : 'ok';
+    ic.className = 'check-ic ' + s;
+    ic.setAttribute('aria-hidden', 'true');
+    ic.textContent = s === 'ok' ? '\u2713' : '!';
+    const text = document.createElement('div');
+    text.className = 'check-text';
+    const label = document.createElement('div');
+    label.className = 'check-label';
+    label.textContent = f.name;
+    const detail = document.createElement('div');
+    detail.className = 'check-detail';
+    detail.textContent = live ? live.title + (f.live.length > 1 ? ` (+${f.live.length - 1} more)` : '')
+      : f.stale ? `Can\u2019t reach ${f.name}\u2019s status feed since ${clockText(f.failSince)}.` : 'No issues';
+    text.append(label, detail);
+    if (live) {
+      const u = live.updates[0] || live;
+      const upd = document.createElement('div');
+      upd.className = 'check-detail st-upd';
+      const b = document.createElement('b');
+      b.textContent = u.label;
+      upd.append(b, ` ${u.when}${u.text ? ' \u00b7 ' + (u.text.length > 120 ? u.text.slice(0, 117) + '\u2026' : u.text) : ''}`);
+      text.append(upd);
+      if (f.here) {
+        const why = document.createElement('div');
+        why.className = 'check-detail';
+        why.textContent = `If ${f.name} isn\u2019t working for you, this is probably why.`;
+        text.append(why);
+      }
+    } else if (f.stale && f.lastKnown.length) {
+      const k = f.lastKnown[0];
+      const u = (k.updates && k.updates[0]) || k;
+      const last = document.createElement('div');
+      last.className = 'check-detail';
+      last.textContent = `Last known: ${k.title}${u.label ? ` (${u.label}${u.when ? ', ' + u.when : ''})` : ''}. It may be over.`;
+      text.append(last);
+    } else if (f.lastDone) {
+      const last = document.createElement('div');
+      last.className = 'check-detail';
+      last.textContent = `Last incident: ${f.lastDone.title}`;
+      text.append(last);
+    }
+    // "Checked" only when it's getting old, so it isn't repeated under every list
+    if (f.t && Date.now() - f.t > 5 * 60000) {
+      const ck = document.createElement('div');
+      ck.className = 'check-detail';
+      ck.textContent = `Checked ${agoText(f.t)}${f.error ? ' \u00b7 ' + f.error : ''}`;
+      text.append(ck);
+    }
+    li.append(ic, text);
+    if (live && live.link) {
+      const go = document.createElement('button');
+      go.type = 'button';
+      go.className = 'check-act';
+      go.textContent = 'See status';
+      go.setAttribute('aria-label', `See ${f.name} status`);
+      go.addEventListener('click', () => { chrome.tabs.create({ url: live.link }); window.close(); });
+      li.append(go);
+    }
+    list.append(li);
+  }
+  // Opens by itself during an incident, unless the person has opened or closed it
+  const open = statusOpenedByUser ?? incidents > 0;
+  $('status-toggle').setAttribute('aria-expanded', String(open));
+  $('status-sec').hidden = !open;
+  wrap.hidden = false;
+}
+
 async function init() {
   let store = {};
+  await ensureDefaults();
   try { store = await chrome.storage.local.get(['settings', 'lastCheck']); } catch (e) { /* defaults */ }
   currentSettings = { ...SETTINGS_DEFAULTS, ...(store.settings || {}) };
   applyTheme(currentSettings.theme);
@@ -1022,8 +1307,8 @@ async function init() {
   renderSites();
   renderBasics();
   renderHeadline();
-  initCall();
   renderThisSite();
+  renderStatus();
   browserAndOs();
   renderDevice();
   renderNetskope();
@@ -1032,13 +1317,20 @@ async function init() {
   renderPage();
 }
 
-window.addEventListener('online', () => { renderBasics(); announce("You're back online"); });
-window.addEventListener('offline', () => { renderBasics(); announce("You're offline. Reconnect to Wi-Fi."); });
+window.addEventListener('online', () => { renderBasics(); announce("You\u2019re back online."); });
+window.addEventListener('offline', () => { renderBasics(); announce("You\u2019re offline. Reconnect to Wi-Fi."); });
 navigator.connection?.addEventListener('change', renderBasics);
 // One button re-runs everything: the connection checks and the speed test
 $('speed-test-btn').addEventListener('click', () => { checkAgain(); runTests(); });
 $('copy-btn').addEventListener('click', copyDetails);
 $('gear-btn').addEventListener('click', () => { chrome.runtime.openOptionsPage(); });
+$('status-toggle').addEventListener('click', () => {
+  const open = $('status-toggle').getAttribute('aria-expanded') !== 'true';
+  statusOpenedByUser = open;
+  $('status-toggle').setAttribute('aria-expanded', String(open));
+  $('status-sec').hidden = !open;
+});
+
 $('details-toggle').addEventListener('click', () => {
   const open = $('details-toggle').getAttribute('aria-expanded') !== 'true';
   $('details-toggle').setAttribute('aria-expanded', String(open));
@@ -1052,3 +1344,346 @@ $('toggle-all').addEventListener('click', () => {
 setInterval(() => { renderLast(); renderChecklist(); }, 30000);
 renderShare();
 init();
+
+// ─── Protection: each protection is a switch and one sentence ────────────────────────────────────
+// The sentence holds the settings: a green word opens a short menu, a count ("8 sites") opens that list.
+// Each protection folds to a one-line summary, and the popup remembers which are open.
+// A setting is saved first and Chrome is asked for any access after, so if Chrome's prompt closes this
+// popup the choice still stands: the background turns the feature on as soon as access is given, and the
+// row shows "Needs Chrome access" until then.
+const PROT = [
+  ['oktaGuard', 'Block unapproved Okta sign-in pages'],
+  ['shareNotice', 'Name private tabs when I share'],
+  ['shoulderShield', 'Blur when I step away'],
+  ['clearSite', '“Clear this site” on the right-click menu'],
+];
+const BLUR_TIMES = [[10, '10 seconds'], [15, '15 seconds'], [30, '30 seconds'], [60, '1 minute'], [120, '2 minutes'], [300, '5 minutes']];
+const LIFTS = [['move', 'move the mouse'], ['click', 'click or press a key']];
+const CLEAR_ALL = { cookies: true, cache: true, cacheStorage: true, localStorage: true, indexedDB: true, serviceWorkers: true, fileSystems: true };
+const CLEAR_CACHE = { cache: true, cacheStorage: true };
+let protOpts = new Set(); // which protections are unfolded
+let protEdit = ''; // which site list is open under its sentence: 'okta', 'watch', 'hide' or 'blur'
+
+// What Chrome must allow for each one to work
+async function protAsk(key, s) {
+  if (key === 'oktaGuard') return { origins: oktaPatterns() };
+  if (key === 'shareNotice') return { permissions: ['tabs'], origins: (await loadList()).flatMap(({ d }) => watchOrigins(d)) };
+  if (key === 'hidePrivateTabs') return { origins: (s.shareHideSites || []).filter(shieldValid).map(shieldPattern) };
+  if (key === 'shoulderShield') return { origins: (s.privateSites || []).filter(shieldValid).map(shieldPattern) };
+  if (key === 'clearSite') return { permissions: ['browsingData'] };
+  return {};
+}
+const protEmpty = (a) => !(a.origins && a.origins.length) && !(a.permissions && a.permissions.length);
+async function protHas(key, s) {
+  const a = await protAsk(key, s);
+  if (protEmpty(a)) return true;
+  try { return await chrome.permissions.contains(a); } catch (e) { return false; }
+}
+async function protRequest(key, s) {
+  const a = await protAsk(key, s);
+  if (protEmpty(a)) return true;
+  try { return await chrome.permissions.request(a); } catch (e) { logProblem('Protection: ' + key, e); return false; }
+}
+// Turn a protection on or off
+async function protFlip(key, title, next, focusId) {
+  try { await saveSettings({ [key]: next }); } catch (e) { logProblem('Protection: ' + key, e); announce('Couldn’t save. Try again.'); return; }
+  if (next && !(await protRequest(key, await getSettings()))) {
+    try { await saveSettings({ [key]: false }); } catch (e) { /* ignore */ }
+    announce(`Chrome access wasn’t given, so ${title} stays off.`);
+    renderProtection(focusId || key);
+    return;
+  }
+  announce(`${title} ${next ? 'on' : 'off'}`);
+  renderProtection(focusId || key);
+}
+
+// Small builders
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const btn = (cls, text) => { const b = el('button', cls, text); b.type = 'button'; return b; };
+function protSwitch(id, labelId, on, onFlip) {
+  const sw = btn('prot-sw');
+  sw.id = id;
+  sw.setAttribute('role', 'switch');
+  sw.setAttribute('aria-checked', String(on));
+  sw.setAttribute('aria-labelledby', labelId);
+  sw.addEventListener('click', onFlip);
+  return sw;
+}
+const blurTime = (secs) => (secs >= 60 ? `${Math.round(secs / 60)} minute${secs >= 120 ? 's' : ''}` : `${secs} seconds`);
+const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+
+// A green word in a sentence. kind 'menu' opens a short menu; 'list' and 'ro' (read-only) open a site list.
+function protWord(id, text, kind, onOpen) {
+  const b = btn('pw' + (kind === 'ro' ? ' pw-ro' : ''), text);
+  b.id = 'pw-' + id;
+  // A menu word opens a menu; a count opens the site list under the sentence (a plain expand/collapse)
+  if (kind === 'menu') b.setAttribute('aria-haspopup', 'menu');
+  else b.setAttribute('aria-controls', 'pe-' + id);
+  b.setAttribute('aria-expanded', String(kind !== 'menu' && protEdit === id));
+  b.addEventListener('click', (ev) => { ev.stopPropagation(); onOpen(b); });
+  return b;
+}
+// The short menu under a green word: the current choice is ticked; arrows move, Esc closes
+function protMenu(word, label, options, current, onPick) {
+  protMenuClose();
+  const m = el('div', 'pm');
+  m.id = 'prot-menu';
+  m.setAttribute('role', 'menu');
+  m.setAttribute('aria-label', label);
+  m.append(el('div', 'pm-h', label));
+  for (const [v, l] of options) {
+    const it = btn('pm-it', l);
+    it.setAttribute('role', 'menuitemradio');
+    it.setAttribute('aria-checked', String(v === current));
+    it.addEventListener('click', async (ev) => { ev.stopPropagation(); protMenuClose(); await onPick(v, l); });
+    m.append(it);
+  }
+  m.addEventListener('keydown', (ev) => {
+    const items = [...m.querySelectorAll('.pm-it')];
+    const i = items.indexOf(document.activeElement);
+    if (ev.key === 'Escape') { ev.preventDefault(); protMenuClose(); word.focus(); }
+    else if (ev.key === 'ArrowDown') { ev.preventDefault(); items[(i + 1) % items.length].focus(); }
+    else if (ev.key === 'ArrowUp') { ev.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    else if (ev.key === 'Tab') protMenuClose();
+  });
+  const host = $('prot-sec');
+  host.append(m);
+  const hr = host.getBoundingClientRect();
+  const wr = word.getBoundingClientRect();
+  m.style.top = `${wr.bottom - hr.top + 4}px`;
+  m.style.left = `${Math.max(4, Math.min(wr.left - hr.left, host.clientWidth - m.offsetWidth - 4))}px`;
+  word.setAttribute('aria-expanded', 'true');
+  (m.querySelector('[aria-checked="true"]') || m.querySelector('.pm-it')).focus();
+}
+function protMenuClose() {
+  const m = $('prot-menu');
+  if (!m) return;
+  m.remove();
+  document.querySelectorAll('.pw[aria-haspopup="menu"][aria-expanded="true"]').forEach((w) => w.setAttribute('aria-expanded', 'false'));
+}
+document.addEventListener('click', (ev) => { if (!ev.target.closest('#prot-menu')) protMenuClose(); });
+
+// Open or close a site list under its sentence
+function protToggleEdit(id) {
+  protEdit = protEdit === id ? '' : id;
+  renderProtection(protEdit ? `pe-done-${id}` : `pw-${id}`);
+}
+
+// The full site list under a sentence: remove, add this site, or type one in
+function protList(kind, label, list, here, readOnly) {
+  const box = el('div', 'pe');
+  box.id = 'pe-' + kind;
+  const head = el('div', 'pe-h');
+  const t = el('span', 'pe-t', label + ' ');
+  t.append(el('span', 'pe-n', String(list.length)));
+  const done = btn('pe-done', 'Done');
+  done.id = 'pe-done-' + kind;
+  done.addEventListener('click', () => protToggleEdit(kind));
+  head.append(t, done);
+  box.append(head);
+  if (readOnly) box.append(el('p', 'pe-note', 'Set by IT. You can’t change this list.'));
+  const ul = el('ul', 'pe-list');
+  for (const d of list) {
+    const li = el('li', '', d);
+    if (!readOnly) {
+      const x = btn('pe-x', '✕');
+      x.setAttribute('aria-label', `Remove ${d}`);
+      x.addEventListener('click', async () => {
+        try { await uncommitSite(kind, d); announce(`Removed ${d}`); } catch (e) { logProblem('Protection: remove site', e); }
+        renderProtection(`pe-done-${kind}`);
+      });
+      li.append(x);
+    }
+    ul.append(li);
+  }
+  if (list.length) box.append(ul);
+  else box.append(el('p', 'pe-note', 'No sites yet.'));
+  if (readOnly) return box;
+  if (here && !list.includes(here)) {
+    const add = btn('pe-add', `+ Add ${here}`);
+    add.addEventListener('click', () => addThisSite(kind, here, add));
+    box.append(add);
+  }
+  const form = el('form', 'pe-form');
+  const input = el('input');
+  input.type = 'text';
+  input.placeholder = 'Add a site, e.g. example.com';
+  input.setAttribute('aria-label', `Add a site to ${label}`);
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  const go = el('button', 'pe-go', 'Add');
+  go.type = 'submit';
+  form.append(input, go);
+  form.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    let v = cleanSite(input.value);
+    if (kind === 'watch') v = v.replace(/^\*\./, '');
+    if (!shieldValid(v)) { announce('Type a site like example.com'); input.focus(); return; }
+    if (list.includes(v)) { announce(`${v} is already on the list`); return; }
+    addThisSite(kind, v, go);
+  });
+  box.append(form);
+  return box;
+}
+
+// The one-line summary shown when a protection is folded
+function protSummary(key, s, n) {
+  if (key === 'oktaGuard') return `${many(n.okta, 'page', 'pages')}, set by IT`;
+  if (key === 'shareNotice') return `${many(n.watch, 'meeting site', 'meeting sites')} · ${s.hidePrivateTabs ? `hide ${many(n.hide, 'site', 'sites')}` : 'show names'}`;
+  if (key === 'shoulderShield') return `${many(n.blur, 'site', 'sites')} · ${blurTime(s.shieldSeconds)} · ${(s.shieldLift || 'move') === 'move' ? 'mouse' : 'click or key'}`;
+  return 'Right-click a page to clear it';
+}
+
+// The sentence for each protection, with its green words
+function protSentence(key, s, n) {
+  const p = el('p', 'ps');
+  const w = (...parts) => p.append(...parts);
+  if (key === 'oktaGuard') {
+    w('Only let me type my Okta password on ', protWord('okta', `${many(n.okta, 'approved page', 'approved pages')}`, 'ro', () => protToggleEdit('okta')), ' set by IT.');
+  } else if (key === 'shareNotice') {
+    w('When I share on ', protWord('watch', many(n.watch, 'meeting site', 'meeting sites'), 'list', () => protToggleEdit('watch')), ', list my other private tabs and ');
+    w(protWord('hidemode', s.hidePrivateTabs ? 'hide the names' : 'show the names', 'menu', (b) => protMenu(b, 'Private tab names', [[true, 'hide the names'], [false, 'show the names']], !!s.hidePrivateTabs,
+      (v) => (v === !!s.hidePrivateTabs ? renderProtection('pw-hidemode') : protFlip('hidePrivateTabs', 'Hide private tab names', v, 'pw-hidemode')))));
+    if (s.hidePrivateTabs) w(' of ', protWord('hide', many(n.hide, 'site', 'sites'), 'list', () => protToggleEdit('hide')));
+    w('.');
+  } else if (key === 'shoulderShield') {
+    w('Blur ', protWord('blur', many(n.blur, 'site', 'sites'), 'list', () => protToggleEdit('blur')), ' after ');
+    w(protWord('after', blurTime(s.shieldSeconds), 'menu', (b) => protMenu(b, 'Blur after', BLUR_TIMES, s.shieldSeconds, async (v, l) => {
+      try { await saveSettings({ shieldSeconds: v }); announce(`Blur after ${l}`); } catch (e) { logProblem('Protection: blur time', e); }
+      renderProtection('pw-after');
+    })), ' of no activity. Show the page again when I ');
+    const lift = s.shieldLift || 'move';
+    w(protWord('lift', (LIFTS.find(([v]) => v === lift) || LIFTS[0])[1], 'menu', (b) => protMenu(b, 'Show the page again when I', LIFTS, lift, async (v, l) => {
+      try { await saveSettings({ shieldLift: v }); announce(`Show the page again when I ${l}`); } catch (e) { logProblem('Protection: blur lift', e); }
+      renderProtection('pw-lift');
+    })), '.');
+  } else if (key === 'clearSite') {
+    w('Add “Clear this site” to the right-click menu. It clears the site’s cookies and cache, then reloads it.');
+  }
+  return p;
+}
+
+// Clear the current site now, without the right-click menu
+function protClearNow(here, tabId) {
+  const box = el('div', 'pc-now');
+  const go = async (what) => {
+    try { await chrome.browsingData.remove({ origins: [new URL(`https://${here}`).origin] }, what); chrome.tabs.reload(tabId, { bypassCache: true }).catch(() => {}); announce(`Cleared ${here}`); window.close(); } catch (e) { logProblem('Clear this site', e); announce('Couldn’t clear this site. Try the right-click menu.'); }
+  };
+  const all = btn('pe-add', `Clear ${here} now`);
+  const cache = btn('pe-add', 'Cache only');
+  const row = el('div', 'pc-btns');
+  row.append(all, cache);
+  const ask = el('div', 'pc-confirm');
+  ask.hidden = true;
+  ask.append(el('p', '', `Clear cookies and cache for ${here}? You’ll be signed out of it. This can’t be undone.`));
+  const no = btn('pc-no', 'Cancel');
+  const yes = btn('pc-yes', 'Clear and reload');
+  const ab = el('div', 'pc-btns');
+  ab.append(no, yes);
+  ask.append(ab);
+  all.addEventListener('click', () => { ask.hidden = false; row.hidden = true; no.focus(); });
+  cache.addEventListener('click', () => go(CLEAR_CACHE));
+  no.addEventListener('click', () => { ask.hidden = true; row.hidden = false; all.focus(); });
+  yes.addEventListener('click', () => go(CLEAR_ALL));
+  box.append(row, ask);
+  return box;
+}
+
+// Two redraws can overlap (opening the popup also saves settings, which asks for another redraw). Each
+// builds its own list and only the newest one is put on screen, so rows are never added twice.
+let protRun = 0;
+async function renderProtection(focusId) {
+  const run = ++protRun;
+  const s = await getSettings();
+  let here = '';
+  let tabId = null;
+  try { const [tab] = await chrome.tabs.query({ active: true, currentWindow: true }); const u = new URL((tab && tab.url) || ''); if (/^https?:$/.test(u.protocol)) { here = u.hostname; tabId = tab.id; } } catch (e) { /* no tab */ }
+  const ol = await window.__ggOkta.read();
+  const lists = {
+    okta: [...new Set([...ol.it, ...ol.tips, ...ol.twins])].sort(),
+    watch: (await loadList()).map(({ d }) => d),
+    hide: s.shareHideSites || [],
+    blur: s.privateSites || [],
+  };
+  const n = Object.fromEntries(Object.entries(lists).map(([k, v]) => [k, v.length]));
+  const owner = { okta: 'oktaGuard', watch: 'shareNotice', hide: 'shareNotice', blur: 'shoulderShield' };
+  if (protEdit && (!protOpts.has(owner[protEdit]) || (protEdit === 'hide' && !s.hidePrivateTabs))) protEdit = '';
+  const frag = document.createDocumentFragment();
+  for (const [key, title] of PROT) {
+    const isOn = !!s[key];
+    const has = isOn ? await protHas(key, s) : true;
+    const open = protOpts.has(key);
+    const li = el('li', isOn ? '' : 'prot-off');
+    const top = el('div', 'prot-row');
+    // The name and, under it, the one-line summary; pressing either opens or closes the sentence
+    const fold = btn('prot-fold');
+    fold.id = 'prot-f-' + key;
+    fold.setAttribute('aria-expanded', String(open));
+    fold.setAttribute('aria-controls', 'prot-b-' + key);
+    const t = el('span', 'prot-t', title);
+    t.id = 'prot-t-' + key;
+    const sub = el('span', 'prot-sum1', open ? 'Hide settings' : protSummary(key, s, n));
+    const caret = el('span', 'prot-caret');
+    caret.setAttribute('aria-hidden', 'true');
+    sub.append(caret);
+    fold.append(t, sub);
+    fold.addEventListener('click', () => {
+      if (protOpts.has(key)) protOpts.delete(key); else protOpts.add(key);
+      chrome.storage.local.set({ protOptsOpen: [...protOpts] }).catch(() => {});
+      renderProtection(fold.id);
+    });
+    top.append(fold, protSwitch('prot-sw-' + key, t.id, isOn, () => protFlip(key, title, !isOn)));
+    li.append(top);
+    const body = el('div', 'prot-b');
+    body.id = 'prot-b-' + key;
+    if (isOn && !has) {
+      const d = el('p', 'prot-need', 'Needs Chrome access. ');
+      const again = btn('prot-again', 'Give access');
+      again.addEventListener('click', async () => { await protRequest(key, await getSettings()); renderProtection(); });
+      d.append(again);
+      body.append(d);
+    }
+    if (open) {
+      body.append(protSentence(key, s, n));
+      const editHere = { oktaGuard: ['okta'], shareNotice: ['watch', 'hide'], shoulderShield: ['blur'] }[key] || [];
+      const labels = { okta: 'Approved sign-in pages', watch: 'Meeting sites', hide: 'Sites to hide', blur: 'Sites to blur' };
+      if (editHere.includes(protEdit)) body.append(protList(protEdit, labels[protEdit], lists[protEdit], here, protEdit === 'okta'));
+      if (key === 'clearSite' && isOn && here && tabId != null) body.append(protClearNow(here, tabId));
+    }
+    li.append(body);
+    frag.append(li);
+  }
+  if (run !== protRun) return; // a newer redraw started while this one waited
+  protMenuClose();
+  $('prot-list').replaceChildren(frag);
+  $('prot-sum').textContent = `${PROT.filter(([k]) => s[k]).length} of ${PROT.length} on`;
+  $('prot-all').textContent = protOpts.size ? 'Collapse all' : 'Expand all';
+  if (focusId) { const b = $(focusId) || $('prot-sw-' + focusId); if (b) b.focus(); }
+}
+// Open the first time with every protection folded; after that, as the person left it
+(async () => {
+  let open = true;
+  try {
+    const { protOpen, protOptsOpen } = await chrome.storage.local.get(['protOpen', 'protOptsOpen']);
+    if (typeof protOpen === 'boolean') open = protOpen;
+    if (Array.isArray(protOptsOpen)) protOpts = new Set(protOptsOpen.filter((k) => PROT.some(([p]) => p === k)));
+  } catch (e) { /* ignore */ }
+  $('prot-toggle').setAttribute('aria-expanded', String(open));
+  $('prot-sec').hidden = !open;
+  renderProtection();
+})();
+$('prot-toggle').addEventListener('click', () => {
+  const open = $('prot-toggle').getAttribute('aria-expanded') !== 'true';
+  $('prot-toggle').setAttribute('aria-expanded', String(open));
+  $('prot-sec').hidden = !open;
+  chrome.storage.local.set({ protOpen: open }).catch(() => {});
+});
+$('prot-all').addEventListener('click', () => {
+  protOpts = protOpts.size ? new Set() : new Set(PROT.map(([k]) => k));
+  protEdit = '';
+  chrome.storage.local.set({ protOptsOpen: [...protOpts] }).catch(() => {});
+  renderProtection('prot-all');
+});
+$('prot-more').addEventListener('click', () => { chrome.runtime.openOptionsPage(); window.close(); });
+$('pop-ver').textContent = `v${chrome.runtime.getManifest().version}`;
+chrome.storage.onChanged.addListener((ch, area) => { if (area === 'local' && (ch.settings || ch.callSiteList)) renderProtection(); });

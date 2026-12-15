@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "properties": {
+    "oktaApproved": {
+      "title": "Approved Okta sign-in pages",
+      "description": "Okta sign-in addresses that may take a password, such as ggauth.okta-emea.com. Each also approves its -admin console. Shown as locked in Settings.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "reportEmail": {
+      "title": "Report address",
+      "description": "Email address the Report button on a blocked Okta page writes to.",
+      "type": "string"
+    }
+  }
+}

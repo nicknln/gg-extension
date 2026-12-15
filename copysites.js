@@ -3,7 +3,7 @@
 const COPY_IDS = ['gg-copy-main', 'gg-copy-iso'];
 
 async function syncCopy() {
-  try { await chrome.scripting.unregisterContentScripts({ ids: COPY_IDS }); } catch (e) { /* none registered */ }
+  await unregisterScripts(COPY_IDS);
   const s = await getSettings();
   if (!s.copyWarn) return;
   try { if (!(await chrome.permissions.contains({ origins: ['https://*/*'] }))) return; } catch (e) { return; }
@@ -12,7 +12,7 @@ async function syncCopy() {
       { id: COPY_IDS[0], matches: ['https://*/*'], js: ['copyhook.js'], world: 'MAIN', allFrames: true, matchOriginAsFallback: true, runAt: 'document_start', persistAcrossSessions: true },
       { id: COPY_IDS[1], matches: ['https://*/*'], js: ['overlay-theme.js', 'copywarn.js'], allFrames: true, matchOriginAsFallback: true, runAt: 'document_start', persistAcrossSessions: true },
     ]);
-  } catch (e) { /* ignore */ }
+  } catch (e) { logProblem('Copy warning scripts', e); }
 }
 
 let copyQueue = Promise.resolve();
